@@ -88,3 +88,36 @@ Restore database from backup into compose container:
 ```shell
 docker compose exec -T db psql -U cabici -W --host=localhost < cabici_2023-01-01.Sunday.sql
 ```
+
+## Dev Containers (VS Code)
+
+A dev container with PostgreSQL is configured in `.devcontainer/` — the web
+service is built from the root `Dockerfile` with the dev requirements
+(`INSTALL_DEV=true`) and the repo mounted at `/workspaces/races-git`.
+
+1. Build the dev-container image (re-run whenever the `Dockerfile` or
+   `requirements/*.txt` change):
+
+   ```shell
+   ./.devcontainer/build-image.sh
+   ```
+
+   The compose file uses this pre-built image because the Dev Containers CLI
+   cannot build a compose `build:` section on Docker Desktop 4.97+ (it wraps
+   the Dockerfile in a temp file outside the build context, which BuildKit
+   rejects without an `fs.read` entitlement).
+2. Make sure `.env.dev` exists (`cp .env.dev.dist .env.dev`) — it is optional
+   for the dev container but provides API keys.
+3. In VS Code: **Dev Containers: Reopen in Container**.
+3. The `db` service starts healthy and migrations are applied automatically
+   (`postCreateCommand`).
+4. Start the dev server in a container terminal (uses Postgres via
+   `races.settings.docker`):
+
+   ```shell
+   python bin/docker.py runserver 0.0.0.0:8000
+   ```
+
+   Port 8000 is forwarded automatically. Run tests with `python bin/runtests.py`
+   and lint/format via `pre-commit run --all-files` (hooks are installed on
+   container create).

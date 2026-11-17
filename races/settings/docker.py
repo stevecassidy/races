@@ -45,3 +45,9 @@ DATABASES = {
 
 # email to the console
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+if DEBUG:
+    # Debug toolbar is a development-only dependency (requirements/dev.txt), so it
+    # is wired up here rather than in the shared base settings.
+    INSTALLED_APPS += ("debug_toolbar",)
+    MIDDLEWARE += ("debug_toolbar.middleware.DebugToolbarMiddleware",)

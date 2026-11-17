@@ -3,10 +3,23 @@
 .git
 .github
 .devcontainer
+dot.devcontainer
 .vscode
 .venv
 __pycache__
 *.pyc
+
+# local tooling state and editor artifacts
+.pi
+.idea
+.coverage
+htmlcov
+.mypy_cache
+.ruff_cache
+.DS_Store
+*.xls
+logo.xcf
+races-git.code-workspace
 
 # local only
 .env.dev
