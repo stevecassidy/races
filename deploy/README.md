@@ -136,11 +136,32 @@ cd deploy/ansible
 ansible-vault create group_vars/all.yml.vault
 ```
 
-Key secrets to set in the vault:
+Key secrets to set (they are SOPS-encrypted via `sops-push.sh`):
 - `django_secret_key` — generate with `openssl rand -base64 50`
 - `db_password` — strong PostgreSQL password
 - `mailgun_api_key` and `mailgun_sender_domain` — for Mailgun email delivery
+- `aws_access_key_id` and `aws_secret_access_key` — DO **Spaces** access keys (not the DO API token) for S3 backups
+- `s3_bucket`, `s3_prefix`, `s3_endpoint` — backup destination
 - `geoposition_google_maps_api_key` — if using maps
+
+## 4b. Backups
+
+The `backup` Ansible role deploys `deploy/scripts/backup-postgres-to-s3.sh` to
+the Droplet as `/usr/local/bin/backup-postgres-to-s3.sh`, writes the Spaces
+credentials to `/etc/cabici/backup.env` (mode 0600), and installs a daily
+cron job. Backups land in `s3://<s3_bucket>/<s3_prefix>/`.
+
+Both backup and restore scripts automatically source `/etc/cabici/backup.env`
+if it exists, so no manual `. /etc/cabici/backup.env` is needed.
+
+To restore, copy `deploy/scripts/restore-postgres-from-s3.sh` to the Droplet
+and run it:
+
+```bash
+ssh root@<droplet_ip>
+cp /opt/cabici/deploy/scripts/restore-postgres-from-s3.sh /usr/local/bin/
+/usr/local/bin/restore-postgres-from-s3.sh
+```
 
 ## 4. Configure Server (Ansible)
 

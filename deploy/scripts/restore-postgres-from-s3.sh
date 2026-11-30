@@ -15,6 +15,17 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
+# Source the Ansible-managed env file if present. Environment variables
+# already set in the calling shell take precedence.
+# ---------------------------------------------------------------------------
+
+BACKUP_ENV_FILE="${BACKUP_ENV_FILE:-/etc/cabici/backup.env}"
+if [[ -f "${BACKUP_ENV_FILE}" ]]; then
+  set -a
+  # shellcheck source=/dev/null
+  source "${BACKUP_ENV_FILE}"
+  set +a
+fi
 
 DB_NAME="${DB_NAME:-cabici}"
 DB_USER="${DB_USER:-cabici}"

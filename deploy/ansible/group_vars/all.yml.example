@@ -30,6 +30,15 @@ mailgun_api_key: ""
 mailgun_sender_domain: ""
 geoposition_google_maps_api_key: ""
 
+# DO Spaces backup settings (Spaces access keys, NOT the DO API token)
+s3_endpoint: "https://syd1.digitaloceanspaces.com"
+s3_bucket: "your-backup-bucket"
+s3_prefix: "postgres"
+aws_access_key_id: "spaces-access-key-id"
+aws_secret_access_key: "spaces-secret-key"
+backup_hour: 3        # cron hour (UTC) for daily backup
+backup_retention_days: 7
+
 # Volume settings
 volume_mount: "/mnt/cabici-data"
 volume_device: "/dev/sda"
