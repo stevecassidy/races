@@ -85,7 +85,7 @@ class RacePublishDraftForm(forms.Form):
     club = forms.ModelChoiceField(queryset=Club.objects.all(), required=True)
 
 
-MEMBER_FILE_FORMATS = (('THQ', 'TidyHQ'), ('IMG', 'IMG Sports'), )
+MEMBER_FILE_FORMATS = (('JGO', 'JustGo'), )
 
 
 class MembershipUploadForm(forms.Form):

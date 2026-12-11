@@ -92,8 +92,8 @@
                     </li>
                     {% if club.manage_members %}
                     <li>
-                        <a href="#" data-toggle='modal' data-target="#IMGUploadModal">
-                            <span class="glyphicon glyphicon-upload" aria-hidden="true"></span><br>TidyHQ Upload</a>
+                        <a href="#" data-toggle='modal' data-target="#MemberUploadModal">
+                            <span class="glyphicon glyphicon-upload" aria-hidden="true"></span><br>JustGo Upload</a>
                     </li>
                     <li>
                         <a href="{% url 'club_riders_excel' slug=club.slug %}" target="new">
@@ -165,15 +165,15 @@
 
 {% if club.manage_members %}
 
-<div class="modal fade" id="IMGUploadModal" tabindex="-1" role="dialog" aria-labelledby="IMGUploadLabel">
+<div class="modal fade" id="MemberUploadModal" tabindex="-1" role="dialog" aria-labelledby="MemberUploadLabel">
     <div class="modal-dialog" role="document">
       <div class="modal-content">
         <div class="modal-header">
           <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-          <h4 class="modal-title" id="IMGUploadLabel">Upload Member Spreadsheet</h4>
+          <h4 class="modal-title" id="MemberUploadLabel">Upload Member Spreadsheet</h4>
         </div>
         <div class="modal-body">
-            <p>Upload member details as downloaded from the TidyHQ Club console.
+            <p>Upload member details as downloaded from the JustGo Club console.
             Select <b>Contacts</b> and click on <b>Displayed Attributes</b> then
                 make sure <b>Subscription End Date</b> is selected.  You can also
                 select <b>Gender</b> and <b>Birthday</b> to have those imported.
