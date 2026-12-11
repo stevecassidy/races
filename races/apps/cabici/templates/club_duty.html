@@ -47,15 +47,15 @@
           <td>{{rider.member_date}}</td>
           <td>{{rider.member_category.title}} {%if rider.member_add_on %}(Add On){% endif %}</td>
           {% if roles.dutyhelper %}
-          <td><input type='checkbox' checked data-id="{{roles.dutyhelper}}" data-club="{{club}}" data-rider="{{rider.id}}" data-role="Duty Helper" class="clubDutyToggle"></td>
+          <td><input type='checkbox' checked data-id="{{roles.dutyhelper}}" data-club="{{club.slug}}" data-rider="{{rider.id}}" data-role="Duty Helper" class="clubDutyToggle"></td>
           {% else %}
-          <td><input type='checkbox' data-id="" data-club="{{club}}" data-rider="{{rider.id}}" data-role="Duty Helper" class="clubDutyToggle"></td>
+          <td><input type='checkbox' data-id="" data-club="{{club.slug}}" data-rider="{{rider.id}}" data-role="Duty Helper" class="clubDutyToggle"></td>
           {% endif %}
 
           {% if roles.dutyofficer %}
-          <td><input type='checkbox' checked data-id="{{roles.dutyofficer}}" data-club="{{club}}" data-rider="{{rider.id}}" data-role="Duty Officer" class="clubDutyToggle"></td>
+          <td><input type='checkbox' checked data-id="{{roles.dutyofficer}}" data-club="{{club.slug}}" data-rider="{{rider.id}}" data-role="Duty Officer" class="clubDutyToggle"></td>
           {% else %}
-          <td><input type='checkbox' data-id="" data-club="{{club}}" data-rider="{{rider.id}}" data-role="Duty Officer" class="clubDutyToggle"></td>
+          <td><input type='checkbox' data-id="" data-club="{{club.slug}}" data-rider="{{rider.id}}" data-role="Duty Officer" class="clubDutyToggle"></td>
           {% endif %}
 
           {% endif %}
@@ -67,7 +67,7 @@
 
 <h3>Members of Other Clubs</h3>
 
-<p>Members of other clubs who have raced with {{club}} in the last year.</p>
+<p>Members of other clubs who have raced with {{club.name}} in the last year.</p>
 
 <table class='table duty-table'>
     <thead>
@@ -91,15 +91,15 @@
           <td>{{rider.member_category.title}} {%if rider.member_add_on %}(Add On){% endif %}</td>
           <td>{{rider.club.name}}</td>
           {% if roles.dutyhelper %}
-          <td><input type='checkbox' checked data-id="{{roles.dutyhelper}}" data-club="{{club}}" data-rider="{{rider.id}}" data-role="Duty Helper" class="clubDutyToggle"></td>
+          <td><input type='checkbox' checked data-id="{{roles.dutyhelper}}" data-club="{{club.slug}}" data-rider="{{rider.id}}" data-role="Duty Helper" class="clubDutyToggle"></td>
           {% else %}
-          <td><input type='checkbox' data-id="" data-club="{{club}}" data-rider="{{rider.id}}" data-role="Duty Helper" class="clubDutyToggle"></td>
+          <td><input type='checkbox' data-id="" data-club="{{club.slug}}" data-rider="{{rider.id}}" data-role="Duty Helper" class="clubDutyToggle"></td>
           {% endif %}
 
           {% if roles.dutyofficer %}
-          <td><input type='checkbox' checked data-id="{{roles.dutyofficer}}" data-club="{{club}}" data-rider="{{rider.id}}" data-role="Duty Officer" class="clubDutyToggle"></td>
+          <td><input type='checkbox' checked data-id="{{roles.dutyofficer}}" data-club="{{club.slug}}" data-rider="{{rider.id}}" data-role="Duty Officer" class="clubDutyToggle"></td>
           {% else %}
-          <td><input type='checkbox' data-id="" data-club="{{club}}" data-rider="{{rider.id}}" data-role="Duty Officer" class="clubDutyToggle"></td>
+          <td><input type='checkbox' data-id="" data-club="{{club.slug}}" data-rider="{{rider.id}}" data-role="Duty Officer" class="clubDutyToggle"></td>
           {% endif %}
 
           {% endif %}
