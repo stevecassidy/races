@@ -120,4 +120,88 @@ class JustGoTests(TestCase):
             # OGE membership for Tim should be removed as it is no longer valid per the spreadsheet
             with self.assertRaises(Membership.DoesNotExist):
                 Membership.objects.get(rider=tim.rider, club=self.oge, date__year=2027)
-            
+
+    def test_update_from_uploaded_contents(self):
+        """The view passes the uploaded file's bytes rather than a path"""
+
+        club = Club.objects.get(slug="MOV")
+        with open(TESTFILE, "rb") as fd:
+            content = fd.read()
+
+        result = Rider.objects.update_from_justgo_spreadsheet(club, content)
+
+        self.assertEqual(dict, type(result))
+        # the file was read and processed: riders were added and updated
+        self.assertTrue(len(result['added']) > 0)
+        self.assertTrue(len(result['updated']) > 0)
+
+
+class MembershipCategoryTests(TestCase):
+    """Club members are eligible to race in club races, as are Race members"""
+
+    fixtures = ['clubs', 'users', 'riders']
+
+    def make_sheet(self, rows):
+        """Build a JustGo style spreadsheet in memory, return its bytes"""
+        import io
+        import openpyxl
+        headers = ['Surname', 'Firstname', 'MID', 'Primary Club', 'Email Address', 'DOB', 'Gender',
+                   'Contact Number', 'Membership', 'Additional Clubs', 'Start Date', 'Expiry Date', 'Type', 'State']
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(headers)
+        for row in rows:
+            ws.append(row)
+        buf = io.BytesIO()
+        wb.save(buf)
+        return buf.getvalue()
+
+    def row(self, surname, mid, membership):
+        expiry = datetime.date(datetime.date.today().year + 1, 6, 30)
+        return [surname, 'Test', mid, 'MOVISTAR TEAM', surname.lower() + '@example.com',
+                datetime.date(1990, 1, 1), 'Male', '0400000000', membership, '', datetime.date(2020, 1, 1),
+                expiry, 'ClubPlus', 'Active']
+
+    def test_club_category_imported(self):
+        """Club, Race and Ride memberships are imported with their category"""
+
+        club = Club.objects.get(slug="MOV")
+        content = self.make_sheet([
+            self.row('CLUBBER', 'AC900001', 'Club'),
+            self.row('RACER', 'AC900002', 'Race'),
+            self.row('RIDER', 'AC900003', 'Ride'),
+            self.row('ADDON', 'AC900004', 'Former Club Add-On (Ride)'),
+        ])
+
+        Rider.objects.update_from_justgo_spreadsheet(club, content)
+
+        categories = {
+            surname: Membership.objects.get(rider__user__last_name=surname).category
+            for surname in ['CLUBBER', 'RACER', 'RIDER', 'ADDON']
+        }
+        self.assertEqual(categories, {'CLUBBER': 'club', 'RACER': 'race', 'RIDER': 'ride', 'ADDON': 'ride'})
+
+    def test_is_racing(self):
+        """Only Race and Club memberships are racing memberships"""
+
+        club = Club.objects.get(slug="MOV")
+        rider = Rider.objects.first()
+        self.assertTrue(Membership(rider=rider, club=club, category='race').is_racing)
+        self.assertTrue(Membership(rider=rider, club=club, category='club').is_racing)
+        self.assertFalse(Membership(rider=rider, club=club, category='ride').is_racing)
+
+    def test_statistics_count_racing_and_club(self):
+        """Dashboard counts racing members (race and club) and club members separately"""
+
+        club = Club.objects.get(slug="MOV")
+        today = datetime.date.today()
+        future = datetime.date(today.year + 1, 1, 1)
+        for i, category in enumerate(['race', 'club', 'club', 'ride']):
+            user = User.objects.create(username='statsrider%d' % i)
+            user.rider = Rider.objects.create(user=user, club=club, licenceno=str(900100 + i))
+            Membership.objects.create(rider=user.rider, club=club, date=future, category=category)
+
+        stats = club.statistics()
+        self.assertEqual(3, stats['racemembers'])
+        self.assertEqual(2, stats['clubmembers'])
+        self.assertEqual(1, stats['ridemembers'])

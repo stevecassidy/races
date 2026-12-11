@@ -653,7 +653,7 @@ class RaceResultList(generics.ListCreateAPIView):
                         m = Membership(rider=rider,
                                        club=rider.club,
                                        date=memberdate,
-                                       category='race')
+                                       category='club')
                         m.save()
 
                 # grade
@@ -717,7 +717,7 @@ class RaceResultList(generics.ListCreateAPIView):
                     if 'member_date' in record:
                         if record['member_date'] > m.date:
                             # actually make a new membership
-                            mnew = Membership(rider=rider, club=rider.club, category='race', date=record['member_date'])
+                            mnew = Membership(rider=rider, club=rider.club, category='club', date=record['member_date'])
                             mnew.save()
                             rider.save() # to trigger timestamp update
                 elif 'club' in record and 'member_date' in record:

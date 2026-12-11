@@ -55,7 +55,8 @@
             <table class='table'>
                 <tbody>
                 <tr><th>Current Members</th><td>{{statistics.currentmembers}}</td></tr>
-                <tr><th>Race Members</th><td>{{statistics.racemembers}}</td></tr>
+                <tr><th>Race Members (incl. Club)</th><td>{{statistics.racemembers}}</td></tr>
+                <tr><th>Club Members</th><td>{{statistics.clubmembers}}</td></tr>
                 <tr><th>Ride Members</th><td>{{statistics.ridemembers}}</td></tr>
                 <tr><th>Non-Riding Members</th><td>{{statistics.nonridingmembers}}</td></tr>
                 <tr><th>Commissaires</th><td>{% for rider in statistics.commissaires %}{{rider.user.first_name}} {{rider.user.last_name}} ({{rider.commissaire}}) {% endfor %}</td></tr>
@@ -182,7 +183,7 @@
                 <p>Click <b>Export CSV</b> to
             have a file emailed to you. Upload that file here.</p>
 
-            <form method='post' action="{% url 'club_riders' club.slug %}" name='imgssform' id='imgssform' enctype="multipart/form-data">
+            <form method='post' action="{% url 'club_riders' club.slug %}" name='uploadform' id='uploadform' enctype="multipart/form-data">
                 {% csrf_token %}
                 <div class='well form-group'>
                     {{memberuploadform.errors}}
@@ -191,7 +192,7 @@
 
                     <div class="modal-footer">
                       <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
-                      <input type="submit" name="submituploadimg" class="btn btn-primary" value="Upload">
+                      <input type="submit" name="submitupload" class="btn btn-primary" value="Upload">
                     </div>
                 </div>
             </form>

@@ -18,6 +18,7 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.functional import cached_property
 
@@ -162,7 +163,14 @@ class RiderManager(models.Manager):
 
         rider_updates = {}
 
-        sheet = pyexcel.get_records(file_name=excel_file)
+        # excel_file is either a path to the spreadsheet or its contents
+        # (bytes, or a file object) as uploaded through the view
+        if isinstance(excel_file, str):
+            sheet = pyexcel.get_records(file_name=excel_file)
+        else:
+            content = excel_file.read() if hasattr(excel_file, 'read') else excel_file
+            # file_type is required when passing content rather than a file name
+            sheet = pyexcel.get_records(file_type='xlsx', file_content=content)
 
         for row in sheet:
 
@@ -171,9 +179,15 @@ class RiderManager(models.Manager):
                     row[fields['status']] != 'Active':
                 continue
 
-            # Work out membership category, only really care about 'Race'
-            if 'Race' in row[fields['membership']]:
+            # Work out membership category. Checked in order so that eg.
+            # 'Former Club Add-On (Ride)' is a ride, not a club membership
+            membership_type = row[fields['membership']]
+            if 'Race' in membership_type:
                 category = 'race'
+            elif 'Ride' in membership_type:
+                category = 'ride'
+            elif 'Club' in membership_type:
+                category = 'club'
             else:
                 category = 'ride'
             
@@ -294,7 +308,8 @@ class RiderManager(models.Manager):
                                            club=primary_club,
                                            date=member_end_date,
                                            category=category,
-                                           add_on=False)
+                                           add_on=False,
+                                           last_validated=timezone.now())
                    membership.save()
                    user_changes.append("Membership Added")
 
@@ -310,7 +325,8 @@ class RiderManager(models.Manager):
                                                 club=primary_club,
                                                 date=member_end_date,
                                                 category=category,
-                                                add_on=False)
+                                                add_on=False,
+                                                last_validated=timezone.now())
                         membership.save()
                         user_changes.append("Membership Added")
 
@@ -365,11 +381,13 @@ class RiderManager(models.Manager):
         # is the date more recent than we have stored? 
         if membership and membership.date < memberdate:
             membership.date = memberdate
+            membership.last_validated = timezone.now()
             changed = True
 
-                    # check the category?
+        # check the category?
         if membership and membership.category != category:
             membership.category = category
+            membership.last_validated = timezone.now()
             changed = True
 
         if changed:
@@ -549,7 +567,10 @@ class Rider(models.Model):
         return info
 
 
-MEMBERSHIP_CATEGORY_CHOICES = (('Ride', 'ride'), ('Race', 'race'), ('Non-riding', 'non-riding'))
+MEMBERSHIP_CATEGORY_CHOICES = (('Ride', 'ride'), ('Club', 'club'), ('Race', 'race'), ('Non-riding', 'non-riding'))
+
+# membership categories that are eligible to race in club races
+RACING_CATEGORIES = ('race', 'club')
 
 
 class Membership(models.Model):
@@ -560,6 +581,11 @@ class Membership(models.Model):
     date = models.DateField(null=True, blank=True) # membership valid to this date
     category = models.CharField(max_length=10, choices=MEMBERSHIP_CATEGORY_CHOICES)
     add_on = models.BooleanField(default=False)
+
+    @property
+    def is_racing(self):
+        """Is this membership eligible to race in club races?"""
+        return self.category in RACING_CATEGORIES
 
     # AusCycling validation fields
     last_validated = models.DateTimeField(null=True, blank=True,

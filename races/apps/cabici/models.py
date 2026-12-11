@@ -178,13 +178,14 @@ class Club(models.Model):
     def statistics(self):
         """Return a dictionary of statistics for this club"""
 
-        from .usermodel import Membership, Rider, UserRole
+        from .usermodel import Membership, Rider, UserRole, RACING_CATEGORIES
 
         today = datetime.date.today()
 
         dd = dict()
         dd['currentmembers'] = Membership.objects.filter(rider__club__exact=self, date__gte=today).count()
-        dd['racemembers'] = Membership.objects.filter(rider__club__exact=self, date__gte=today, category='race').count()
+        dd['racemembers'] = Membership.objects.filter(rider__club__exact=self, date__gte=today, category__in=RACING_CATEGORIES).count()
+        dd['clubmembers'] = Membership.objects.filter(rider__club__exact=self, date__gte=today, category='club').count()
         dd['ridemembers'] = Membership.objects.filter(rider__club__exact=self, date__gte=today, category='ride').count()
         dd['nonridingmembers'] = Membership.objects.filter(rider__club__exact=self, date__gte=today, category='non-riding').count()
 
@@ -730,7 +731,7 @@ class Race(models.Model):
                 m,created = Membership.objects.get_or_create(rider=rider,
                                                              club=rider.club,
                                                              date=endofyear,
-                                                             category='race')
+                                                             category='club')
                 if created:
                     message.append('Updated membership of rider %s of club %s to %s' % (str(rider), rider.club.slug, endofyear))
 

@@ -32,7 +32,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from races.apps.cabici.models import Race, Club
 from races.apps.cabici.usermodel import PointScore, Rider, RaceResult, ClubRole, RaceStaff, parse_img_members, UserRole, \
-    ClubGrade, PointscoreTally
+    ClubGrade, PointscoreTally, RACING_CATEGORIES
 from races.apps.cabici.forms import RaceCreateForm, RaceCSVForm, RaceRiderForm, MembershipUploadForm, RiderSearchForm, \
     RiderUpdateForm, RiderUpdateFormOfficial, RacePublishDraftForm, ClubMemberEmailForm, RaceResultUpdateForm, \
     RaceResultAddForm, PointScoreAddForm
@@ -225,7 +225,7 @@ class ClubDutyView(ListView):
 
         # possible duty helpers are all racing members of this club
         # plus all riders who have raced with this club in the last year
-        context['members'] = context['club'].rider_set.filter(membership__date__gte=today, membership__category__exact='race').distinct().order_by(
+        context['members'] = context['club'].rider_set.filter(membership__date__gte=today, membership__category__in=RACING_CATEGORIES).distinct().order_by(
             'user__last_name').select_related('club')
         lastyear = datetime.date.today() - datetime.timedelta(days=365)
         context['othermembers'] = Rider.objects.filter(raceresult__race__club__exact=context['club'], raceresult__race__date__gte=lastyear).exclude(club__exact=context['club']).distinct()
@@ -262,7 +262,7 @@ class ClubRidersView(ListView):
             mf = request.FILES['memberfile']
             club = form.cleaned_data['club']
             try:
-                changed = Rider.objects.update_from_tidyhq_spreadsheet(club, codecs.iterdecode(mf, 'utf-8'))
+                changed = Rider.objects.update_from_justgo_spreadsheet(club, mf)
                 messages.add_message(self.request, messages.SUCCESS, "membership changed", extra_tags='safe')
             except Exception as error:
                 changed = []
@@ -403,7 +403,7 @@ class ClubRidersExcelView(View):
                 clubslug = 'Unknown'
 
             # is the rider currently licenced to race?
-            if r.membership_set.filter(category='race', date__gte=today).count() == 1:
+            if r.membership_set.filter(category__in=RACING_CATEGORIES, date__gte=today).count() == 1:
                 registered = 'R'
             else:
                 registered = 'U'
