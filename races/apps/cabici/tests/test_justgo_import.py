@@ -82,6 +82,8 @@ class JustGoTests(TestCase):
             self.assertEqual(1, len(result['added']))
             # and their club should be set
             self.assertEqual(self.mov, result['added'][0].rider.club)
+            # and they should have a licence number from the excel file
+            self.assertEqual(result['added'][0].rider.licenceno, "100001")
 
             # re-fetch this user to check db updates
             usernodob = User.objects.get(last_name="Cassidy")

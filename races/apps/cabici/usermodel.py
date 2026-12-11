@@ -24,6 +24,7 @@ from django.utils.functional import cached_property
 import json
 import datetime
 import csv
+import pyexcel
 
 from races.apps.cabici.models import Club, Race
 from bs4 import BeautifulSoup
@@ -124,12 +125,12 @@ class RiderManager(models.Manager):
         if len(users) == 1:
             return users[0]
 
-        # search by email Address
-        users = User.objects.filter(email__exact=email)
-        if len(users) == 1:
-            return users[0]
-        else:
-            return None
+        # search by email Address if non-empty
+        if email != '':
+            users = User.objects.filter(email__exact=email)
+            if len(users) == 1:
+                return users[0]
+        return None
 
     def update_from_justgo_spreadsheet(self, club, excel_file):
         """Update the membership list for a club, from a spreadsheet
@@ -160,8 +161,6 @@ class RiderManager(models.Manager):
         current_members = list(User.objects.filter(rider__club__exact=club, rider__membership__date__gte=today).distinct())
 
         rider_updates = {}
-
-        import pyexcel
 
         sheet = pyexcel.get_records(file_name=excel_file)
 
@@ -227,6 +226,9 @@ class RiderManager(models.Manager):
                     user.rider.save()
 
                 if created:
+                    # set the rider's licence number from the spreadsheet
+                    user.rider.licenceno = licenceno
+                    user.rider.save()
                     added.append(user)
 
             # So, now we have our rider in the db, remainder is to
@@ -262,7 +264,7 @@ class RiderManager(models.Manager):
                 except ValueError:
                     pass
 
-            if fields['phone'] in row:
+            if fields['phone'] in row and row[fields['phone']] != '':
                 phone = row[fields['phone']].strip()
                 if user.rider.phone != phone:
                     user.rider.phone = phone
@@ -319,12 +321,12 @@ class RiderManager(models.Manager):
                 other_clubs = row[fields['additional_clubs']].split(',')
                 for club_name in other_clubs:
                     if club_name:
-                        club = Club.objects.closest(club_name)
-                        member_clubs.append(club)
-                        add_on_membership = memberships.filter(club=club).first()
+                        other_club = Club.objects.closest(club_name)
+                        member_clubs.append(other_club)
+                        add_on_membership = memberships.filter(club=other_club).first()
                         if not add_on_membership:
                             add_on_membership = Membership(rider=user.rider,
-                                                            club=club,
+                                                            club=other_club,
                                                             date=member_end_date,
                                                             category=category,
                                                             add_on=True)
@@ -348,10 +350,10 @@ class RiderManager(models.Manager):
             user.rider.save()
 
         # # check for any left over members in the currentmembers list
-        # # we need to revoke the member record for these
+        # # we need to revoke the member record for these but only for this club
         revoked = current_members
         for user in current_members:
-            memberships = user.rider.membership_set.filter(date__gte=today)
+            memberships = user.rider.membership_set.filter(date__gte=today, club=self)
             for membership in memberships:
                 membership.delete()
 

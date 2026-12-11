@@ -108,7 +108,7 @@ class RoleViewTests(WebTest):
         response = self.app.get(url, user=self.ogeofficial)
 
         # and we now see membership actions
-        self.assertEqual(1, len(response.html.find_all('a', attrs={'data-target': "#IMGUploadModal"})))
+        self.assertEqual(1, len(response.html.find_all('a', attrs={'data-target': "#MemberUploadModal"})))
         self.assertEqual(1, len(response.html.find_all('a', attrs={'href': "/clubs/OGE/riders.xlsx"})))
         # or the member statistics
         self.assertContains(response, 'Current Members')
