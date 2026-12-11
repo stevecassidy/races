@@ -217,6 +217,24 @@ To view logs:
 docker compose -f deploy/docker-compose.production.yml logs -f
 ```
 
+## 5b. Ongoing Maintenance
+
+The Droplet handles OS maintenance automatically in two layers:
+
+1. **Security patches** — `unattended-upgrades` (installed by the `base` role)
+   runs daily via systemd timer and auto-reboots at 04:00 if needed.
+2. **Full upgrades + app updates** — re-run the Ansible playbook periodically
+   (e.g. monthly):
+
+   ```bash
+   cd deploy/ansible
+   ./deploy/scripts/sops-pull.sh
+   ansible-playbook -i inventory.ini playbook.yml
+   ```
+
+   This runs `apt upgrade: dist`, updates Docker images, and reapplies all
+   configuration idempotently.
+
 ## 6. Backing Up Data
 
 The DO Volume holds everything persistent. You should additionally back up the database:
