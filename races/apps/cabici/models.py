@@ -43,7 +43,7 @@ class ClubManager(models.Manager):
 
         ng = ngram.NGram(clubs, key=str)
 
-        club = ng.finditem(name)
+        club = ng.finditem(name.strip())
 
         if club is None:
             unknown_club, created = Club.objects.get_or_create(name="Unknown Club", slug="Unknown")
@@ -164,7 +164,7 @@ class Club(models.Model):
             return False, f"Unexpected error: {str(e)}"
 
     def __str__(self):
-        return self.slug
+        return f'{self.slug} - {self.name}'
 
     class Meta:
         ordering = ['name']
