@@ -89,7 +89,7 @@ class JustGoTests(TestCase):
             usernodob = User.objects.get(last_name="Cassidy")
             self.assertIn(usernodob, updated_users)
             self.assertEqual('M', usernodob.rider.gender)
-            self.assertEqual('0525 999999', usernodob.rider.phone)
+            self.assertEqual('2000', usernodob.rider.postcode)
 
             # club should be updated
             self.assertEqual(self.mov, usernodob.rider.club)
@@ -106,9 +106,9 @@ class JustGoTests(TestCase):
             soler_memberships = Membership.objects.get(rider=soler.rider, date__year=2027)
             self.assertEqual(soler_memberships.category, 'ride')
 
-            # Boris's has a new phone number  
+            # Boris's has a new postcode  
             boris = User.objects.get(last_name="VALLEE")
-            self.assertEqual(boris.rider.phone, '0403100385')
+            self.assertEqual(boris.rider.postcode, '2000')
 
             # Tim is an add-on member for MOV
             # should be flagged as add-on 

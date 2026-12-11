@@ -133,6 +133,14 @@ class RiderManager(models.Manager):
                 return users[0]
         return None
 
+    def raced_with_club(self, club, months):
+        """Return a list of riders who have raced with the given club in the last `months` months"""
+
+        today = datetime.date.today()
+        start_date = today - datetime.timedelta(days=30*months)
+
+        return self.filter(raceresult__race__club__exact=club, raceresult__race__date__gte=start_date).distinct()
+
     def update_from_justgo_spreadsheet(self, club, excel_file):
         """Update the membership list for a club, from a spreadsheet
         downloaded from JustGo return a list of updated riders"""
@@ -146,6 +154,7 @@ class RiderManager(models.Manager):
             'licence': 'MID',
             'email': 'Email Address',
             'phone': 'Contact Number',
+            'postcode': 'Postcode',
             'gender': 'Gender',
             'dob': 'DOB',
             'membership': 'Membership', # 'Race' or 
@@ -278,12 +287,11 @@ class RiderManager(models.Manager):
                 except ValueError:
                     pass
 
-            if fields['phone'] in row and row[fields['phone']] != '':
-                phone = row[fields['phone']].strip()
-                if user.rider.phone != phone:
-                    user.rider.phone = phone
-                    user_changes.append('Phone')
-
+            if fields['postcode'] in row and row[fields['postcode']] != '':
+                postcode = row[fields['postcode']]
+                if user.rider.postcode != postcode:
+                    user.rider.postcode = postcode
+                    user_changes.append('Postcode')
 
             # update membership records
             member_end_date = row[fields['end_date']]

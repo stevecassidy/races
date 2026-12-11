@@ -373,21 +373,17 @@ class ClubRidersExcelView(View):
 
         header = ('LastName',
                   'FirstName',
-                  'Regd',  # U/R
+                  'Membership',
                   'Grade',
-                  'HCap',
-                  'Fee',
-                  'ShirtNo',
-                  'Points',
                   'LicenceNo',
                   'Club',
-                  'Email',
-                  'Id',
-                  'EventNo')
+                  'Postcode',
+                  'Email')
 
         ws.append(header)
 
-        riders = Rider.objects.all().select_related('user', 'club')
+        # find all riders who have raced in the last 12 months
+        riders = Rider.objects.raced_with_club(club, 12).select_related('user', 'club')
 
         for r in riders:
 
@@ -402,25 +398,17 @@ class ClubRidersExcelView(View):
             except:
                 clubslug = 'Unknown'
 
-            # is the rider currently licenced to race?
-            if r.membership_set.filter(category__in=RACING_CATEGORIES, date__gte=today).count() == 1:
-                registered = 'R'
-            else:
-                registered = 'U'
+            # rider membership status
+            membership = r.current_membership.date if r.current_membership else None
 
             row = (r.user.last_name,
                    r.user.first_name,
-                   registered,
+                   membership.strftime('%Y-%m-%d') if membership else '',
                    grade,
-                   2,
-                   'F',
-                   '',
-                   2,
-                   r.licenceno,  # must be numeric
+                   'AC' + str(r.licenceno), 
                    clubslug,
-                   r.user.email,
-                   r.id,
-                   eventno  # must be numeric
+                   r.user.rider.postcode if hasattr(r.user, 'rider') else '',
+                   r.user.email if hasattr(r.user, 'email') else ''
                    )
             ws.append(row)
 

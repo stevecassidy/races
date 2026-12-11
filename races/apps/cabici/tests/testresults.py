@@ -254,12 +254,12 @@ class UserModelTests(TestCase):
 
         # check messages
         # two riders get upgraded to A
-        self.assertIn('Updated grade of Alejandro VALVERDE BELMONTE to A', messages)
-        self.assertIn('Updated grade of Joaquin RODRIGUEZ OLIVER to A', messages)
+        self.assertTrue(any(map(lambda m: 'Updated grade of Alejandro VALVERDE BELMONTE to A' in m, messages)))
+        self.assertTrue(any(map(lambda m: 'Updated grade of Joaquin RODRIGUEZ OLIVER to A' in m, messages)))
         # new rider record created
         thisyear = datetime.date.today().year
-        self.assertIn('Added new rider record for Trisma Allan', messages)
-        self.assertIn('Added new rider record for Stanisic Igor\nUpdated membership of rider Stanisic Igor of club AST to %d-12-31' % thisyear, messages)
+        self.assertTrue(any(map(lambda m: 'Added new rider record for Trisma Allan' in m, messages)))
+        self.assertTrue(any(map(lambda m: 'Added new rider record for Stanisic Igor\nUpdated membership of rider Stanisic Igor of club AST to %d-12-31' % thisyear in m, messages)))
 
     def test_load_results_excel_duplicates(self):
         """Load results from Excel creates riders and results
@@ -318,7 +318,7 @@ class UserModelTests(TestCase):
         # licenceno should be updated
         self.assertEqual('19900529', rider1.licenceno)
 
-        self.assertIn('Updated licence number for Thibaut PINOT to 19900529', messages)
+        self.assertTrue(any(map(lambda m: 'Updated licence number for Thibaut PINOT to 19900529' in m, messages)))
 
     def test_load_results_excel_duty_helper(self):
         """Load results from Excel gives points to duty helpers

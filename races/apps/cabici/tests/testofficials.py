@@ -426,8 +426,17 @@ class OfficialsTests(WebTest):
         self.assertEqual(len(mail.outbox), 0)
 
     def test_club_riders_excel(self):
-        """The excel view downloads a complete list of riders
+        """The excel view downloads a list of riders who have raced in the last year
         as an excel spreadsheet"""
+
+        # give a couple of riders some recent race results so they appear in the last year
+        riders = Rider.objects.all()[:5]
+        races = self.make_races(past=True)
+        for race in races:
+            for rider in riders:
+                result = RaceResult(race=race, rider=rider, grade='A')
+                result.save()
+
 
         response = self.client.get(reverse('club_riders_excel', kwargs={'slug': self.oge.slug}))
 
@@ -444,21 +453,10 @@ class OfficialsTests(WebTest):
         # the spreadsheet contains all rider licence numbers
         riderlicences = sorted(ws.column["LicenceNo"])
 
-        riders = Rider.objects.all()
-        targetlicences = sorted([r.licenceno for r in riders])
+        targetlicences = sorted(['AC' + r.licenceno for r in riders])
 
         self.assertEqual(len(targetlicences), len(riderlicences))
 
         self.assertListEqual(targetlicences, riderlicences)
-
-        # event number can be parsed as an integer
-        # and every row has an id that matches a rider
-        for row in ws.rows():
-            if row[12] != 'EventNo':
-                # just force coercion to int, will raise an exception if it's bad
-                self.assertEqual(row[12], str(int(row[12])))
-                id = row[11]
-                rider = Rider.objects.get(id=id)
-                self.assertEqual(rider.licenceno, row[8])
 
         buf.close()
