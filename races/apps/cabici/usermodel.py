@@ -25,10 +25,13 @@ from django.utils.functional import cached_property
 import json
 import datetime
 import csv
+import logging
 import pyexcel
 
 from races.apps.cabici.models import Club, Race
 from bs4 import BeautifulSoup
+
+logger = logging.getLogger(__name__)
 
 
 def save_rider(backend, user, response, *args, **kwargs):
@@ -181,12 +184,30 @@ class RiderManager(models.Manager):
             # file_type is required when passing content rather than a file name
             sheet = pyexcel.get_records(file_type='xlsx', file_content=content)
 
-        for row in sheet:
+        # fail early with a useful message if the spreadsheet isn't in the
+        # format we expect rather than throwing a KeyError part way through
+        required = ['surname', 'firstname', 'licence', 'email', 'membership',
+                    'end_date', 'status', 'club']
+        if len(sheet) > 0:
+            missing = [fields[key] for key in required if fields[key] not in sheet[0]]
+            if missing:
+                raise ValueError("Uploaded spreadsheet is missing the column(s): %s" %
+                                 ', '.join(missing))
+
+        logger.info("JustGo import for %s: %d rows, %d current members",
+                    club, len(sheet), len(current_members))
+
+        # row numbers are 1 based and the first row is the header
+        for rownum, row in enumerate(sheet, start=2):
 
             if fields['end_date'] not in row or \
                     row[fields['end_date']] is None or \
                     row[fields['status']] != 'Active':
                 continue
+
+            logger.debug("JustGo import row %d: %s %s %s", rownum,
+                         row.get(fields['licence']), row.get(fields['surname']),
+                         row.get(fields['firstname']))
 
             # Work out membership category. Checked in order so that eg.
             # 'Former Club Add-On (Ride)' is a ride, not a club membership
@@ -203,7 +224,8 @@ class RiderManager(models.Manager):
             # licence numbers are stored internally as digits only, the
             # spreadsheet shows them with an 'AC' prefix, so strip that if present
             if fields['licence'] in row:
-                licenceno = row[fields['licence']]
+                # cells can come back as numbers if the AC prefix is missing
+                licenceno = str(row[fields['licence']]).strip()
                 if licenceno.startswith('AC'):
                     licenceno = licenceno[2:]
             else:
@@ -342,7 +364,7 @@ class RiderManager(models.Manager):
                         user_changes.append("Primary club membership updated")
 
                 # handle add-on memberships, update if we have it already or add a new one
-                other_clubs = row[fields['additional_clubs']].split(',')
+                other_clubs = str(row.get(fields['additional_clubs']) or '').split(',')
                 for club_name in other_clubs:
                     if club_name:
                         other_club = Club.objects.closest(club_name)
@@ -373,13 +395,16 @@ class RiderManager(models.Manager):
 
             user.rider.save()
 
-        # # check for any left over members in the currentmembers list
-        # # we need to revoke the member record for these but only for this club
+        # check for any left over members in the current_members list
+        # we need to revoke the member record for these but only for this club
         revoked = current_members
         for user in current_members:
-            memberships = user.rider.membership_set.filter(date__gte=today, club=self)
+            memberships = user.rider.membership_set.filter(date__gte=today, club=club)
             for membership in memberships:
                 membership.delete()
+
+        logger.info("JustGo import for %s complete: %d added, %d updated, %d revoked",
+                    club, len(added), len(updated), len(revoked))
 
         return {'added': added, 'updated': updated, 'revoked': revoked}
 

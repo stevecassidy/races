@@ -19,6 +19,7 @@ from django.views.generic.edit import UpdateView
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
+from django.utils.html import escape
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponseRedirect, HttpResponse, HttpResponseBadRequest, HttpResponseNotAllowed, JsonResponse
 from django.db import IntegrityError
@@ -41,10 +42,13 @@ import datetime
 from dateutil.rrule import rrule, MONTHLY, WEEKLY, MO, TU, WE, TH, FR, SA, SU
 import json
 import csv
+import logging
 import os
 from io import BytesIO
 import pyexcel
 import codecs
+
+logger = logging.getLogger(__name__)
 
 DAYS = [MO, TU, WE, TH, FR, SA, SU]
 
@@ -266,7 +270,15 @@ class ClubRidersView(ListView):
                 messages.add_message(self.request, messages.SUCCESS, "membership changed", extra_tags='safe')
             except Exception as error:
                 changed = []
-                messages.add_message(self.request, messages.ERROR, error, extra_tags='safe')
+                # log the full traceback so that it shows up in the server logs,
+                # the message shown to the user is only the summary
+                logger.exception("Membership upload failed for club %s (file %s)",
+                                 club, getattr(mf, 'name', '<unknown>'))
+                # messages are rendered with |safe so escape the error text,
+                # otherwise anything in angle brackets (eg. a repr like
+                # <Rider: Jo Bloggs>) silently disappears in the browser
+                msgtext = escape("%s: %s" % (error.__class__.__name__, error))
+                messages.add_message(self.request, messages.ERROR, msgtext, extra_tags='safe')
 
             return render(request, 'club_rider_update.html', {'club': club, 'changed': changed})
         else:

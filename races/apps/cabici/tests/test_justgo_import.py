@@ -181,6 +181,31 @@ class MembershipCategoryTests(TestCase):
         }
         self.assertEqual(categories, {'CLUBBER': 'club', 'RACER': 'race', 'RIDER': 'ride', 'ADDON': 'ride'})
 
+    def test_lapsed_members_revoked(self):
+        """A current member who is not in the spreadsheet has their membership
+        for this club revoked, memberships for other clubs are untouched"""
+
+        club = Club.objects.get(slug="MOV")
+        otherclub = Club.objects.get(slug="OGE")
+        today = datetime.date.today()
+        future = datetime.date(today.year + 1, 1, 1)
+
+        # a current member of MOV who is not in the uploaded spreadsheet
+        lapsed = User.objects.create(username='lapsedrider', first_name='Lapsed', last_name='RIDER')
+        lapsed.rider = Rider.objects.create(user=lapsed, club=club, licenceno='900500')
+        Membership.objects.create(rider=lapsed.rider, club=club, date=future, category='race')
+        Membership.objects.create(rider=lapsed.rider, club=otherclub, date=future, category='race')
+
+        content = self.make_sheet([self.row('RACER', 'AC900002', 'Race')])
+
+        result = Rider.objects.update_from_justgo_spreadsheet(club, content)
+
+        self.assertIn(lapsed, result['revoked'])
+        # membership for this club is gone
+        self.assertFalse(Membership.objects.filter(rider=lapsed.rider, club=club).exists())
+        # membership for the other club remains
+        self.assertTrue(Membership.objects.filter(rider=lapsed.rider, club=otherclub).exists())
+
     def test_is_racing(self):
         """Only Race and Club memberships are racing memberships"""
 
