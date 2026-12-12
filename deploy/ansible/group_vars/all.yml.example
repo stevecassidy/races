@@ -17,6 +17,11 @@ default_from_email: "noreply@cabici.example.com"
 # Django secrets (move sensitive values to an Ansible Vault file)
 django_secret_key: "change-me-to-a-50-char-random-string"
 django_debug: "0"
+# Logging levels - all logs go to the container stdout/stderr
+# (view with `docker compose -f deploy/docker-compose.production.yml logs -f web`)
+django_log_level: "INFO"      # DEBUG for verbose application logging
+django_db_log_level: "WARNING" # DEBUG to log every SQL statement
+gunicorn_log_level: "info"
 
 # Database
 db_name: cabici

@@ -198,11 +198,19 @@ REST_FRAMEWORK = {
 SAVE_RESULT_UPLOADS = True
 SAVE_RESULT_UPLOADS_DIR = 'result-uploads'
 
-# A sample logging configuration. The only tangible logging
-# performed by this configuration is to send an email to
-# the site admins on every HTTP 500 error when DEBUG=False.
-# See http://docs.djangoproject.com/en/dev/topics/logging for
-# more details on how to customize your logging configuration.
+# Logging configuration.
+#
+# Everything is written to stderr so that it shows up in `docker logs`
+# (or journald) no matter how the app is deployed.  Django's own default
+# console handler is filtered by require_debug_true, which means that with
+# DEBUG=0 nothing at all is logged - so we define our own handler here.
+#
+# Set DJANGO_LOG_LEVEL=DEBUG in the environment for more verbose output,
+# DJANGO_DB_LOG_LEVEL=DEBUG to see every SQL statement.
+# See https://docs.djangoproject.com/en/stable/topics/logging/
+DJANGO_LOG_LEVEL = os.environ.get("DJANGO_LOG_LEVEL", "INFO").upper()
+DJANGO_DB_LOG_LEVEL = os.environ.get("DJANGO_DB_LOG_LEVEL", "WARNING").upper()
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -211,18 +219,52 @@ LOGGING = {
             '()': 'django.utils.log.RequireDebugFalse'
         }
     },
+    'formatters': {
+        'verbose': {
+            'format': '[{asctime}] {levelname} {name} {message}',
+            'style': '{',
+        },
+    },
     'handlers': {
+        'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
+            'stream': 'ext://sys.stderr',
+            'formatter': 'verbose',
+        },
         'mail_admins': {
             'level': 'ERROR',
             'filters': ['require_debug_false'],
             'class': 'django.utils.log.AdminEmailHandler'
         }
     },
+    'root': {
+        'handlers': ['console'],
+        'level': DJANGO_LOG_LEVEL,
+    },
     'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': DJANGO_LOG_LEVEL,
+            'propagate': False,
+        },
+        # unhandled exceptions in views - log the traceback locally as well
+        # as mailing the admins
         'django.request': {
-            'handlers': ['mail_admins'],
+            'handlers': ['console', 'mail_admins'],
             'level': 'ERROR',
-            'propagate': True,
+            'propagate': False,
+        },
+        'django.db.backends': {
+            'handlers': ['console'],
+            'level': DJANGO_DB_LOG_LEVEL,
+            'propagate': False,
+        },
+        # our own code
+        'races': {
+            'handlers': ['console'],
+            'level': DJANGO_LOG_LEVEL,
+            'propagate': False,
         },
     }
 }

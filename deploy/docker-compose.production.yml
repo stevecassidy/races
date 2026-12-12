@@ -21,6 +21,11 @@ services:
       sh -c "python bin/production.py migrate --noinput &&
              python bin/production.py collectstatic --noinput &&
              gunicorn -c ./gunicorn.config.py races.wsgi"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
 
   db:
     image: postgres:16-alpine
@@ -35,3 +40,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"

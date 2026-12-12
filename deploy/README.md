@@ -211,11 +211,47 @@ cd /opt/cabici
 docker compose -f deploy/docker-compose.production.yml exec web python bin/production.py createsuperuser
 ```
 
-To view logs:
+### Viewing logs
+
+All application logs (Django, Gunicorn access/error, and anything printed to
+stdout) go to the container's stdout/stderr, so:
 
 ```bash
+cd /opt/cabici
+
+# everything, follow
 docker compose -f deploy/docker-compose.production.yml logs -f
+
+# just the Django/Gunicorn container
+docker compose -f deploy/docker-compose.production.yml logs -f web
+
+# last 200 lines with timestamps
+docker compose -f deploy/docker-compose.production.yml logs --tail 200 -t web
+
+# search for tracebacks
+docker compose -f deploy/docker-compose.production.yml logs --no-color web | grep -A 30 Traceback
 ```
+
+The container is named `cabici-web` (the compose project is `cabici`), so
+`docker logs -f cabici-web` works too — note that `docker logs cabici` will
+not, there is no container with that name.
+
+Logs are rotated by Docker (`json-file`, 20MB x 5 files per container).
+
+To turn up the verbosity temporarily, set `DJANGO_LOG_LEVEL=DEBUG` (and
+optionally `DJANGO_DB_LOG_LEVEL=DEBUG` to log every SQL statement) in
+`/opt/cabici/.env.production` and restart:
+
+```bash
+docker compose -f deploy/docker-compose.production.yml up -d web
+```
+
+Remember to set it back to `INFO` afterwards, or set `django_log_level` in
+`deploy/ansible/group_vars/all.yml` and re-run the playbook.
+
+Note: with `DEBUG=0`, Django's *built in* console logging is disabled by its
+`require_debug_true` filter; `races/settings/base.py` defines its own `console`
+handler so that errors are always logged regardless of `DEBUG`.
 
 ## 5b. Ongoing Maintenance
 

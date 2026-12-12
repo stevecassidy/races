@@ -18,3 +18,11 @@ from races.settings.development import *
 
 STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
 
+# keep test output clean, raise this to see application logging in tests
+LOGGING['root']['level'] = 'WARNING'
+for _logger in LOGGING['loggers'].values():
+    _logger['level'] = 'WARNING'
+# tests deliberately provoke 400/403 responses which django.request logs
+# (with tracebacks) at WARNING
+LOGGING['loggers']['django.request']['level'] = 'ERROR'
+
