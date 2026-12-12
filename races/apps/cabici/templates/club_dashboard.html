@@ -55,7 +55,8 @@
             <table class='table'>
                 <tbody>
                 <tr><th>Current Members</th><td>{{statistics.currentmembers}}</td></tr>
-                <tr><th>Race Members</th><td>{{statistics.racemembers}}</td></tr>
+                <tr><th>Race Members (incl. Club)</th><td>{{statistics.racemembers}}</td></tr>
+                <tr><th>Club Members</th><td>{{statistics.clubmembers}}</td></tr>
                 <tr><th>Ride Members</th><td>{{statistics.ridemembers}}</td></tr>
                 <tr><th>Non-Riding Members</th><td>{{statistics.nonridingmembers}}</td></tr>
                 <tr><th>Commissaires</th><td>{% for rider in statistics.commissaires %}{{rider.user.first_name}} {{rider.user.last_name}} ({{rider.commissaire}}) {% endfor %}</td></tr>
@@ -92,8 +93,8 @@
                     </li>
                     {% if club.manage_members %}
                     <li>
-                        <a href="#" data-toggle='modal' data-target="#IMGUploadModal">
-                            <span class="glyphicon glyphicon-upload" aria-hidden="true"></span><br>TidyHQ Upload</a>
+                        <a href="#" data-toggle='modal' data-target="#MemberUploadModal">
+                            <span class="glyphicon glyphicon-upload" aria-hidden="true"></span><br>JustGo Upload</a>
                     </li>
                     <li>
                         <a href="{% url 'club_riders_excel' slug=club.slug %}" target="new">
@@ -165,15 +166,15 @@
 
 {% if club.manage_members %}
 
-<div class="modal fade" id="IMGUploadModal" tabindex="-1" role="dialog" aria-labelledby="IMGUploadLabel">
+<div class="modal fade" id="MemberUploadModal" tabindex="-1" role="dialog" aria-labelledby="MemberUploadLabel">
     <div class="modal-dialog" role="document">
       <div class="modal-content">
         <div class="modal-header">
           <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-          <h4 class="modal-title" id="IMGUploadLabel">Upload Member Spreadsheet</h4>
+          <h4 class="modal-title" id="MemberUploadLabel">Upload Member Spreadsheet</h4>
         </div>
         <div class="modal-body">
-            <p>Upload member details as downloaded from the TidyHQ Club console.
+            <p>Upload member details as downloaded from the JustGo Club console.
             Select <b>Contacts</b> and click on <b>Displayed Attributes</b> then
                 make sure <b>Subscription End Date</b> is selected.  You can also
                 select <b>Gender</b> and <b>Birthday</b> to have those imported.
@@ -182,7 +183,7 @@
                 <p>Click <b>Export CSV</b> to
             have a file emailed to you. Upload that file here.</p>
 
-            <form method='post' action="{% url 'club_riders' club.slug %}" name='imgssform' id='imgssform' enctype="multipart/form-data">
+            <form method='post' action="{% url 'club_riders' club.slug %}" name='uploadform' id='uploadform' enctype="multipart/form-data">
                 {% csrf_token %}
                 <div class='well form-group'>
                     {{memberuploadform.errors}}
@@ -191,7 +192,7 @@
 
                     <div class="modal-footer">
                       <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
-                      <input type="submit" name="submituploadimg" class="btn btn-primary" value="Upload">
+                      <input type="submit" name="submitupload" class="btn btn-primary" value="Upload">
                     </div>
                 </div>
             </form>

@@ -167,7 +167,6 @@ INSTALLED_APPS = (
 
     # our own auth provider for strava
     'races.apps.strava',
-    'races.apps.tidyhq',
 
     "bootstrapform",
 
@@ -258,40 +257,7 @@ def ACCOUNT_USER_DISPLAY(user):
     return user.email
 
 
-SOCIALACCOUNT_PROVIDERS = {
-    'strava': {
-        'METHOD': 'oauth2',
-        'AUTH_PARAMS': {'auth_type': 'reauthenticate'},
-        'INIT_PARAMS': {'cookie': True},
-        'FIELDS': [
-            'id',
-            'email',
-            'name',
-            'first_name',
-            'last_name',
-            'verified',
-            'locale',
-            'timezone',
-            'link',
-            'gender',
-            'updated_time',
-        ],
-        'EXCHANGE_TOKEN': True,
-        'VERIFIED_EMAIL': False,
-        'VERSION': 'v2.5',
-    },
-    'tidyhq': {
-        'METHOD': 'oauth2',
-        'AUTH_PARAMS': {'auth_type': 'reauthenticate'},
-        'INIT_PARAMS': {'cookie': True},
-        'FIELDS': [
-            'id'
-        ],
-        'EXCHANGE_TOKEN': True,
-        'VERIFIED_EMAIL': False,
-        'VERSION': 'v1',
-    }
-}
+SOCIALACCOUNT_PROVIDERS = {}
 
 # CORS configuration (django-cors-headers)
 # anyone can make GET requests to the API

@@ -15,3 +15,4 @@ deploy/ansible/inventory.ini
 deploy/ansible/group_vars/all.yml.vault
 deploy/terraform/backend.tf
 
+.venv

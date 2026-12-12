@@ -43,7 +43,7 @@ class ResultViewTests(TestCase):
     def test_upload_excel(self):
         """Test uploading excel file with race results"""
 
-        rider1 = Rider.objects.get(licenceno='ESP19790512')
+        rider1 = Rider.objects.get(licenceno='19790512')
 
         # need to login first
         self.client.force_login(user=self.movofficial, backend='django.contrib.auth.backends.ModelBackend')

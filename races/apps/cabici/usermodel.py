@@ -18,12 +18,14 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.functional import cached_property
 
 import json
 import datetime
 import csv
+import pyexcel
 
 from races.apps.cabici.models import Club, Race
 from bs4 import BeautifulSoup
@@ -124,65 +126,93 @@ class RiderManager(models.Manager):
         if len(users) == 1:
             return users[0]
 
-        # search by email Address
-        users = User.objects.filter(email__exact=email)
-        if len(users) == 1:
-            return users[0]
-        else:
-            return None
+        # search by email Address if non-empty
+        if email != '':
+            users = User.objects.filter(email__exact=email)
+            if len(users) == 1:
+                return users[0]
+        return None
 
-    def update_from_tidyhq_spreadsheet(self, club, csvfile):
+    def raced_with_club(self, club, months):
+        """Return a list of riders who have raced with the given club in the last `months` months"""
+
+        today = datetime.date.today()
+        start_date = today - datetime.timedelta(days=30*months)
+
+        return self.filter(raceresult__race__club__exact=club, raceresult__race__date__gte=start_date).distinct()
+
+    def update_from_justgo_spreadsheet(self, club, excel_file):
         """Update the membership list for a club, from a spreadsheet
-        downloaded from TidyHQ return a list of updated riders"""
+        downloaded from JustGo return a list of updated riders"""
 
         updated = []
         added = []
 
         fields = {
-            'name': 'Contact',
-            'licence': 'ID Number',
-            'email': 'Email',
-            'phone': 'Phone',
+            'surname': 'Surname',
+            'firstname': 'Firstname',
+            'licence': 'MID',
+            'email': 'Email Address',
+            'phone': 'Contact Number',
+            'postcode': 'Postcode',
             'gender': 'Gender',
-            'dob': 'Date of Birth',
-            'membership': 'Membership Level',
-            'status': 'Membership Status',
-            'end_date': 'Subscription End Date',
+            'dob': 'DOB',
+            'membership': 'Membership', # 'Race' or 
+            'start_date': 'Start Date',
+            'end_date': 'Expiry Date',
+            'status': 'State',  # 'Active' for an active membership
+            'club': 'Primary Club',
+            'additional_clubs': 'Additional Clubs',
+            'type': 'Type', # 'ClubPlus' 
         }
 
         # get the current member list, check that all are in the spreadsheet
         today = datetime.date.today()
-        currentmembers = list(User.objects.filter(rider__club__exact=club, rider__membership__date__gte=today).distinct())
+        current_members = list(User.objects.filter(rider__club__exact=club, rider__membership__date__gte=today).distinct())
 
         rider_updates = {}
 
-        for row in csv.DictReader(csvfile):
+        # excel_file is either a path to the spreadsheet or its contents
+        # (bytes, or a file object) as uploaded through the view
+        if isinstance(excel_file, str):
+            sheet = pyexcel.get_records(file_name=excel_file)
+        else:
+            content = excel_file.read() if hasattr(excel_file, 'read') else excel_file
+            # file_type is required when passing content rather than a file name
+            sheet = pyexcel.get_records(file_type='xlsx', file_content=content)
+
+        for row in sheet:
 
             if fields['end_date'] not in row or \
                     row[fields['end_date']] is None or \
                     row[fields['status']] != 'Active':
                 continue
 
-            # Work out membership category, skip this row if it's not one we recognise
-
-            if 'Race' in row[fields['membership']]:
+            # Work out membership category. Checked in order so that eg.
+            # 'Former Club Add-On (Ride)' is a ride, not a club membership
+            membership_type = row[fields['membership']]
+            if 'Race' in membership_type:
                 category = 'race'
-            elif 'Ride' in row[fields['membership']]:
+            elif 'Ride' in membership_type:
                 category = 'ride'
-            elif 'Lifestyle' in row[fields['membership']]:
-                category = 'non-riding'
+            elif 'Club' in membership_type:
+                category = 'club'
             else:
-                continue
-
-            # remove 'CA' from the licence number but check that it's there
-            # first
+                category = 'ride'
+            
+            # licence numbers are stored internally as digits only, the
+            # spreadsheet shows them with an 'AC' prefix, so strip that if present
             if fields['licence'] in row:
-                licenceno = row[fields['licence']][2:]
+                licenceno = row[fields['licence']]
+                if licenceno.startswith('AC'):
+                    licenceno = licenceno[2:]
             else:
                 # really want to throw an error here
                 raise ValueError("No field %s in uploaded spreadsheet" % fields['licence'])
 
             user = self.find_user(row[fields['email']], licenceno)
+
+            full_name = row[fields['surname']] + ' ' + row[fields['firstname']]
 
             ## find or create the rider
             if user is not None:
@@ -192,7 +222,7 @@ class RiderManager(models.Manager):
                     user.rider = Rider()
             else:
                 # new rider
-                username = slugify(row[fields['name']] + licenceno)[:30]
+                username = slugify(full_name + licenceno)[:30]
 
                 # just in case we have used this username before
                 # it wasn't found above so can't be a complete record, so
@@ -203,14 +233,9 @@ class RiderManager(models.Manager):
                     email = ''
                 else:
                     email = row[fields['email']]
-
-                # try to guess first and last names
-                first_name, last_name = row[fields['name']].split(' ', 1)
-                # but use the fields if they are present
-                if 'First Name' in row:
-                    first_name = row['First Name']
-                if 'Last Name' in row:
-                    last_name = row['Last Name']
+    
+                first_name = row[fields['firstname']]
+                last_name = row[fields['surname']]
 
                 user.first_name = first_name
                 user.last_name = last_name
@@ -224,27 +249,24 @@ class RiderManager(models.Manager):
                     user.rider.save()
 
                 if created:
+                    # set the rider's licence number from the spreadsheet
+                    user.rider.licenceno = licenceno
+                    user.rider.save()
                     added.append(user)
 
             # So, now we have our rider in the db, remainder is to
-            # find what properties we need to update
-            # since we may have more than one row per rider
-            # we may see them in later iterations, so we build a list
-            # of properties keyed on the username and make the changes
-            # only at the end
+            # find what properties we need to update            
+            user_changes = []
 
-            if user.username in rider_updates:
-                properties = rider_updates[user.username]
-            else:
-                properties = {
-                    'user': user
-                }
-            
-            userchanges = []
+            # what is their primary club
+            primary_club = Club.objects.closest(row[fields['club']])
 
-            # update the club if missing or not the same as this club
-            if user.rider.club != club:
-                properties['club'] = club
+            # if the rider doesn't have a club, or if it is different
+            # to the primary club, set it to their primary club
+            if not user.rider.club or user.rider.club != primary_club:
+                user.rider.club = primary_club
+                user.rider.save()                
+                user_changes.append('Club')
 
             # look for some optional fields in the csv
             # Gender
@@ -252,144 +274,134 @@ class RiderManager(models.Manager):
             # Phone
             if fields['gender'] in row and row[fields['gender']] != '':
                 gender = row[fields['gender']][0]  # M/F
-                if user.rider.gender != gender:
-                    properties['gender'] = gender
+                if gender in ['M', 'F'] and user.rider.gender != gender:
+                    user.rider.gender = gender  
+                    user_changes.append('Gender')
 
             if fields['dob'] in row and row[fields['dob']] != '':
                 try:
-                    dob = datetime.date.fromisoformat(row[fields['dob']])
+                    dob = row[fields['dob']]
                     if dob != user.rider.dob:
-                        properties['dob'] = dob
+                        user.rider.dob = dob
+                        user_changes.append('DOB')
                 except ValueError:
                     pass
 
-            if fields['phone'] in row:
-                phone = row[fields['phone']].strip()
-                if user.rider.phone != phone:
-                    properties['phone'] = phone
+            if fields['postcode'] in row and row[fields['postcode']] != '':
+                postcode = row[fields['postcode']]
+                if user.rider.postcode != postcode:
+                    user.rider.postcode = postcode
+                    user_changes.append('Postcode')
 
-            memberdate = row[fields['end_date']]
+            # update membership records
+            member_end_date = row[fields['end_date']]
+            if member_end_date != '':
+                this_year = datetime.datetime.now().year
 
-            # update membership record
-            if memberdate != '':
-                # dates are '1-Jan-19', convert to a date 
-                mdate = datetime.datetime.strptime(memberdate, '%d %b %Y').date()
-                thisyear = datetime.datetime.now().year
-
-                # update membership record
+                # update membership records
                 # cases:
-                #  - no current membership for this year, just make one
-                #  - existing membership for this year, extend the end date
-                #  - treat 'Add-On' memberships differently
-                memberships = Membership.objects.filter(rider=user.rider, club=club, date__year=thisyear)
+                #  - create or update membership for the primary club
+                #  - for any additional clubs, create add-on memberships if they don't exist
 
+                # get memberships for this rider for this year and beyond for any club
+                memberships = Membership.objects.filter(rider=user.rider,
+                                                        date__year__gte=this_year)
 
-                is_addon = 'Add-On' in row[fields['membership']]
-                # but is overridden if we already noted that this is an add-on member
-                if 'membership' in properties and 'is_addon' in properties['membership'] and properties['membership']['is_addon']:
-                    is_addon = True
+                # track the clubs so we can remove any old memberships
+                member_clubs = [primary_club]
+            
+                if memberships.count() == 0:
+                   # make a new primary membership record for this rider
+                   membership = Membership(rider=user.rider,
+                                           club=primary_club,
+                                           date=member_end_date,
+                                           category=category,
+                                           add_on=False,
+                                           last_validated=timezone.now())
+                   membership.save()
+                   user_changes.append("Membership Added")
 
-                if len(memberships) == 0:
-                    # check if we have previously seen a membership for this rider
-                    if 'membership' in properties:
-                        # ok, so we update it if the date is more recent
-                        if mdate > properties['membership']['date']:
-                            properties['membership']['date'] = mdate
-                        
-                        properties['membership']['is_addon'] = is_addon or properties['membership']['is_addon']
-
-                    else:
-                        properties['membership'] = {
-                            'club': club, 
-                            'date': mdate, 
-                            'category': category,
-                            'is_addon': is_addon
-                            }
                 else:
-                    membership = memberships[0]
-                    properties['membership'] = {
-                        'club': membership.club, 
-                        'date': membership.date, 
-                        'category': membership.category,
-                        'is_addon': is_addon
-                    }
+                    # one or more memberships, could be for primary or add-on clubs
+                    # update them based on what is in the spreadsheet
 
-                    # is the date more recent than we have stored? 
-                    if membership.date < mdate:
-                        properties['membership']['date'] = mdate
+                    # primary club - special case
+                    primary_membership = memberships.filter(club=primary_club).first()
 
-                    # check the category?
-                    if membership.category != category:
-                        properties['membership']['category'] = category
+                    if not primary_membership:
+                        membership = Membership(rider=user.rider,
+                                                club=primary_club,
+                                                date=member_end_date,
+                                                category=category,
+                                                add_on=False,
+                                                last_validated=timezone.now())
+                        membership.save()
+                        user_changes.append("Membership Added")
+
+                    if self.update_one_membership(category, member_end_date, primary_membership):
+                        user_changes.append("Primary club membership updated")
+
+                # handle add-on memberships, update if we have it already or add a new one
+                other_clubs = row[fields['additional_clubs']].split(',')
+                for club_name in other_clubs:
+                    if club_name:
+                        other_club = Club.objects.closest(club_name)
+                        member_clubs.append(other_club)
+                        add_on_membership = memberships.filter(club=other_club).first()
+                        if not add_on_membership:
+                            add_on_membership = Membership(rider=user.rider,
+                                                            club=other_club,
+                                                            date=member_end_date,
+                                                            category=category,
+                                                            add_on=True)
+                            add_on_membership.save()
+                            user_changes.append(f"Add-on membership added for {club_name}")
+                        elif self.update_one_membership(category, member_end_date, add_on_membership):
+                                user_changes.append(f"Add-on membership updated for {club_name}")
+                    
+
+                # remove any memberships that are no longer valid
+                for membership in memberships:
+                    if membership.club not in member_clubs:
+                        membership.delete()
 
                 # remove this user from the currentmembers list
-                if user in currentmembers:
-                    currentmembers.remove(user)
+                if user in current_members:
+                    current_members.remove(user)
 
-                rider_updates[user.username] = properties
-
-        # now iterate over the updates and make the changes in the db
-        for username, update in rider_updates.items():
-            user = update['user']
-            userchanges = []
-            if 'dob' in update:
-                user.rider.dob = update['dob']
-                userchanges.append('DOB')
-            if 'gender' in update:
-                user.rider.gender = update['gender']
-                userchanges.append('Gender')
-            if 'phone' in update:
-                user.rider.phone = update['phone']
-                userchanges.append('Phone')
-            # only update the club if this is not an addon member
-            if 'club' in update and not update['membership']['is_addon']:
-                user.rider.club = update['club']
-                userchanges.append('Club')
-
-            # update the membership records
-            if 'membership' in update:
-                date = update['membership']['date']
-                memberships = Membership.objects.filter(rider=user.rider, date__year=date.year)
-                if memberships:
-                    # existing membership for this year so update it
-                    # first check that there is only one membership
-                    if len(memberships) > 1:
-                        # remove duplicates here
-                        for membership in memberships[1:]:
-                            membership.delete()
-
-                    # just one left, update it
-                    keep = memberships[0]
-                    keep.category = update['membership']['category']
-                    keep.club = update['membership']['club']
-                    keep.date = update['membership']['date']
-                    keep.is_addon = update['membership']['is_addon']
-                    keep.save()
-                    userchanges.append("Membership Updated")
-                else:
-                    # new membership for this year
-                    membership = Membership(rider=user.rider,
-                                            club=update['membership']['club'],
-                                            date=update['membership']['date'],
-                                            category=update['membership']['category'],
-                                            add_on=update['membership']['is_addon'])
-                    membership.save()
-                    userchanges.append("Membership Added")
-
-            updated.append({'user': user, 'changes': userchanges})
+            updated.append({'user': user, 'changes': user_changes})
 
             user.rider.save()
 
         # # check for any left over members in the currentmembers list
-        # # we need to revoke the member record for these
-        revoked = currentmembers
-        for user in currentmembers:
-            memberships = user.rider.membership_set.filter(date__gte=today)
+        # # we need to revoke the member record for these but only for this club
+        revoked = current_members
+        for user in current_members:
+            memberships = user.rider.membership_set.filter(date__gte=today, club=self)
             for membership in memberships:
                 membership.delete()
 
         return {'added': added, 'updated': updated, 'revoked': revoked}
 
+    def update_one_membership(self, category, memberdate, membership):
+
+        changed = False
+        # is the date more recent than we have stored? 
+        if membership and membership.date < memberdate:
+            membership.date = memberdate
+            membership.last_validated = timezone.now()
+            changed = True
+
+        # check the category?
+        if membership and membership.category != category:
+            membership.category = category
+            membership.last_validated = timezone.now()
+            changed = True
+
+        if changed:
+            membership.save()
+
+        return changed
 
 GENDER_CHOICES = (("M", "Male"),
                   ("F", "Female"),
@@ -563,7 +575,10 @@ class Rider(models.Model):
         return info
 
 
-MEMBERSHIP_CATEGORY_CHOICES = (('Ride', 'ride'), ('Race', 'race'), ('Non-riding', 'non-riding'))
+MEMBERSHIP_CATEGORY_CHOICES = (('Ride', 'ride'), ('Club', 'club'), ('Race', 'race'), ('Non-riding', 'non-riding'))
+
+# membership categories that are eligible to race in club races
+RACING_CATEGORIES = ('race', 'club')
 
 
 class Membership(models.Model):
@@ -574,6 +589,11 @@ class Membership(models.Model):
     date = models.DateField(null=True, blank=True) # membership valid to this date
     category = models.CharField(max_length=10, choices=MEMBERSHIP_CATEGORY_CHOICES)
     add_on = models.BooleanField(default=False)
+
+    @property
+    def is_racing(self):
+        """Is this membership eligible to race in club races?"""
+        return self.category in RACING_CATEGORIES
 
     # AusCycling validation fields
     last_validated = models.DateTimeField(null=True, blank=True,

@@ -239,7 +239,7 @@ class UserModelTests(TestCase):
 
         # highest place in A grade should be Joaqin Rodriguez at 1 (small group fix)
         firstplace = resultsA.filter(place__gt=0)[0]
-        self.assertEqual('ESP19790512', firstplace.rider.licenceno)
+        self.assertEqual('19790512', firstplace.rider.licenceno)
         self.assertEqual(1, firstplace.place)
 
         # winner of B grade
@@ -247,19 +247,19 @@ class UserModelTests(TestCase):
                                              grade__exact="B",
                                              place__gt=0).order_by("place")
 
-        # highest place in B grade should be Nikki Terpstra NED19840518
+        # highest place in B grade should be Nikki Terpstra 19840518
         firstplace = resultsB[0]
-        self.assertEqual('NED19840518', firstplace.rider.licenceno)
+        self.assertEqual('19840518', firstplace.rider.licenceno)
         self.assertEqual(1, firstplace.place)
 
         # check messages
         # two riders get upgraded to A
-        self.assertIn('Updated grade of Alejandro VALVERDE BELMONTE to A', messages)
-        self.assertIn('Updated grade of Joaquin RODRIGUEZ OLIVER to A', messages)
+        self.assertTrue(any(map(lambda m: 'Updated grade of Alejandro VALVERDE BELMONTE to A' in m, messages)))
+        self.assertTrue(any(map(lambda m: 'Updated grade of Joaquin RODRIGUEZ OLIVER to A' in m, messages)))
         # new rider record created
         thisyear = datetime.date.today().year
-        self.assertIn('Added new rider record for Trisma Allan', messages)
-        self.assertIn('Added new rider record for Stanisic Igor\nUpdated membership of rider Stanisic Igor of club AST to %d-12-31' % thisyear, messages)
+        self.assertTrue(any(map(lambda m: 'Added new rider record for Trisma Allan' in m, messages)))
+        self.assertTrue(any(map(lambda m: 'Added new rider record for Stanisic Igor\nUpdated membership of rider Stanisic Igor of club AST to %d-12-31' % thisyear in m, messages)))
 
     def test_load_results_excel_duplicates(self):
         """Load results from Excel creates riders and results
@@ -274,8 +274,8 @@ class UserModelTests(TestCase):
         self.assertEqual(race.raceresult_set.all().count(), 116)
 
         # check that we have results from both riders with number 104
-        r1 = RaceResult.objects.filter(race__exact=race, rider__licenceno__exact='ESP19800425')
-        r2 = RaceResult.objects.filter(race__exact=race, rider__licenceno__exact='ESP19790512')
+        r1 = RaceResult.objects.filter(race__exact=race, rider__licenceno__exact='19800425')
+        r2 = RaceResult.objects.filter(race__exact=race, rider__licenceno__exact='19790512')
 
         self.assertEqual(1, len(r1))
         self.assertEqual(1, len(r2))
@@ -290,7 +290,7 @@ class UserModelTests(TestCase):
         check behaviour with a rider we know with no licence number"""
 
         # modify a rider so they have a temporary licence number
-        rider1 = Rider.objects.get(licenceno='FRA19900529')
+        rider1 = Rider.objects.get(licenceno='19900529')
         rider1.licenceno = '0'
         rider1.save()
         user1 = rider1.user
@@ -307,7 +307,7 @@ class UserModelTests(TestCase):
         rider1 = Rider.objects.get(id=rider1.id)
 
         # we should have a result for user1
-        r1 = RaceResult.objects.filter(race__exact=race, rider__licenceno__exact='FRA19900529')
+        r1 = RaceResult.objects.filter(race__exact=race, rider__licenceno__exact='19900529')
 
         # and only one rider - no extras created
         riders = Rider.objects.filter(user__first_name__exact="Thibaut")
@@ -316,15 +316,15 @@ class UserModelTests(TestCase):
         self.assertEqual(1, len(r1))
         self.assertEqual(rider1, r1[0].rider)
         # licenceno should be updated
-        self.assertEqual('FRA19900529', rider1.licenceno)
+        self.assertEqual('19900529', rider1.licenceno)
 
-        self.assertIn('Updated licence number for Thibaut PINOT to FRA19900529', messages)
+        self.assertTrue(any(map(lambda m: 'Updated licence number for Thibaut PINOT to 19900529' in m, messages)))
 
     def test_load_results_excel_duty_helper(self):
         """Load results from Excel gives points to duty helpers
         with the special shirtno of 999"""
 
-        rider1 = Rider.objects.get(licenceno='ESP19870625')
+        rider1 = Rider.objects.get(licenceno='19870625')
         user1 = rider1.user
 
         race = Race.objects.get(pk=1)

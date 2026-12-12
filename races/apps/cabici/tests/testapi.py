@@ -732,7 +732,7 @@ class APITests(APITestCase):
         # Richie membership date updated
         self.assertEqual(richie_result.rider.current_membership.date, datetime.date(2019, 12, 31))
         # and his licence number
-        self.assertEqual(richie_result.rider.licenceno, "AUS19850130MOD")
+        self.assertEqual(richie_result.rider.licenceno, "19850130MOD")
         # and hist name
         self.assertEqual(richie_result.rider.user.first_name, "RICHIE")
         self.assertEqual(richie_result.rider.user.last_name, "Porte")

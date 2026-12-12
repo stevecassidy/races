@@ -32,7 +32,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from races.apps.cabici.models import Race, Club
 from races.apps.cabici.usermodel import PointScore, Rider, RaceResult, ClubRole, RaceStaff, parse_img_members, UserRole, \
-    ClubGrade, PointscoreTally
+    ClubGrade, PointscoreTally, RACING_CATEGORIES
 from races.apps.cabici.forms import RaceCreateForm, RaceCSVForm, RaceRiderForm, MembershipUploadForm, RiderSearchForm, \
     RiderUpdateForm, RiderUpdateFormOfficial, RacePublishDraftForm, ClubMemberEmailForm, RaceResultUpdateForm, \
     RaceResultAddForm, PointScoreAddForm
@@ -225,7 +225,7 @@ class ClubDutyView(ListView):
 
         # possible duty helpers are all racing members of this club
         # plus all riders who have raced with this club in the last year
-        context['members'] = context['club'].rider_set.filter(membership__date__gte=today, membership__category__exact='race').distinct().order_by(
+        context['members'] = context['club'].rider_set.filter(membership__date__gte=today, membership__category__in=RACING_CATEGORIES).distinct().order_by(
             'user__last_name').select_related('club')
         lastyear = datetime.date.today() - datetime.timedelta(days=365)
         context['othermembers'] = Rider.objects.filter(raceresult__race__club__exact=context['club'], raceresult__race__date__gte=lastyear).exclude(club__exact=context['club']).distinct()
@@ -262,7 +262,7 @@ class ClubRidersView(ListView):
             mf = request.FILES['memberfile']
             club = form.cleaned_data['club']
             try:
-                changed = Rider.objects.update_from_tidyhq_spreadsheet(club, codecs.iterdecode(mf, 'utf-8'))
+                changed = Rider.objects.update_from_justgo_spreadsheet(club, mf)
                 messages.add_message(self.request, messages.SUCCESS, "membership changed", extra_tags='safe')
             except Exception as error:
                 changed = []
@@ -373,21 +373,17 @@ class ClubRidersExcelView(View):
 
         header = ('LastName',
                   'FirstName',
-                  'Regd',  # U/R
+                  'Membership',
                   'Grade',
-                  'HCap',
-                  'Fee',
-                  'ShirtNo',
-                  'Points',
                   'LicenceNo',
                   'Club',
-                  'Email',
-                  'Id',
-                  'EventNo')
+                  'Postcode',
+                  'Email')
 
         ws.append(header)
 
-        riders = Rider.objects.all().select_related('user', 'club')
+        # find all riders who have raced in the last 12 months
+        riders = Rider.objects.raced_with_club(club, 12).select_related('user', 'club')
 
         for r in riders:
 
@@ -402,25 +398,17 @@ class ClubRidersExcelView(View):
             except:
                 clubslug = 'Unknown'
 
-            # is the rider currently licenced to race?
-            if r.membership_set.filter(category='race', date__gte=today).count() == 1:
-                registered = 'R'
-            else:
-                registered = 'U'
+            # rider membership status
+            membership = r.current_membership.date if r.current_membership else None
 
             row = (r.user.last_name,
                    r.user.first_name,
-                   registered,
+                   membership.strftime('%Y-%m-%d') if membership else '',
                    grade,
-                   2,
-                   'F',
-                   '',
-                   2,
-                   r.licenceno,  # must be numeric
+                   'AC' + str(r.licenceno), 
                    clubslug,
-                   r.user.email,
-                   r.id,
-                   eventno  # must be numeric
+                   r.user.rider.postcode if hasattr(r.user, 'rider') else '',
+                   r.user.email if hasattr(r.user, 'email') else ''
                    )
             ws.append(row)
 
