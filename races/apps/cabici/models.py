@@ -319,9 +319,7 @@ class RiderManager(models.Manager):
                 else (
                     MEMBERSHIP_CATEGORY_RIDE
                     if "Ride" in category_text
-                    else MEMBERSHIP_CATEGORY_CLUB
-                    if "Club" in category_text
-                    else MEMBERSHIP_CATEGORY_RIDE
+                    else MEMBERSHIP_CATEGORY_CLUB if "Club" in category_text else MEMBERSHIP_CATEGORY_RIDE
                 )
             )
             expiry = row[fields["end_date"]]
