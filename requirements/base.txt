@@ -7,6 +7,12 @@ drf-spectacular==0.28.0
 django-filter==24.3
 djangorestframework-simplejwt==5.4.0
 
+# JustGo membership spreadsheet imports
+openpyxl
+pyexcel
+pyexcel-io
+pyexcel-xls
+
 django-allauth==65.19.4
 django-anymail[mailersend]==15.1
 

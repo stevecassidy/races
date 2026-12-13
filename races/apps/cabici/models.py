@@ -16,6 +16,9 @@
 
 import datetime
 import json
+import logging
+
+import pyexcel
 
 from django.contrib.auth.models import User
 from django.core.validators import validate_comma_separated_integer_list
@@ -23,6 +26,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils.functional import cached_property
 from django.utils.text import slugify
+from django.utils import timezone
 
 from races.apps.cabici.geoposition import GeopositionField
 
@@ -207,12 +211,127 @@ STATE_CHOICES = (
 
 
 class RiderManager(models.Manager):
-    """Manager for riders"""
+    """Manager for riders."""
 
     def make_username(self, firstname, lastname, licenceno):
-        """Generate a suitable username for a rider"""
+        """Generate a suitable username for a rider."""
 
         return slugify(firstname + lastname + licenceno)[:30]
+
+    def update_from_justgo_spreadsheet(self, club, excel_file):
+        """Import a JustGo Excel membership export for ``club``.
+
+        ``excel_file`` may be a pathname, uploaded file, or bytes.  The
+        importer deliberately lives with the domain model so it can be used
+        by both the web upload and the command-line management command.
+        """
+        fields = {
+            "surname": "Surname", "firstname": "Firstname", "licence": "MID",
+            "email": "Email Address", "postcode": "Postcode", "gender": "Gender",
+            "dob": "DOB", "membership": "Membership", "end_date": "Expiry Date",
+            "status": "State", "primary_club": "Primary Club",
+            "additional_clubs": "Additional Clubs",
+        }
+        if isinstance(excel_file, str):
+            rows = pyexcel.get_records(file_name=excel_file)
+        else:
+            content = excel_file.read() if hasattr(excel_file, "read") else excel_file
+            rows = pyexcel.get_records(file_type="xlsx", file_content=content)
+        if not rows:
+            raise ValueError("The uploaded spreadsheet is empty")
+        missing = [name for name in fields.values() if name not in rows[0]]
+        if missing:
+            raise ValueError("Uploaded spreadsheet is missing the column(s): %s" % ", ".join(missing))
+
+        today = datetime.date.today()
+        active = set()
+        updated, added = [], []
+
+        def find_club(name):
+            name = str(name or "").strip()
+            if not name:
+                return club
+            match = Club.objects.filter(slug__iexact=name).first()
+            if match is None:
+                match = Club.objects.filter(name__iexact=name).first()
+            return match or club
+
+        for row in rows:
+            if row[fields["status"]] != "Active" or not row[fields["end_date"]]:
+                continue
+            licence = str(row[fields["licence"]] or "").strip()
+            if licence.upper().startswith("AC"):
+                licence = licence[2:]
+            email = str(row[fields["email"]] or "").strip()
+            user = User.objects.filter(rider__licenceno=licence).first() if licence else None
+            if user is None and email:
+                user = User.objects.filter(email__iexact=email).first()
+            is_new = user is None
+            if is_new:
+                username = self.make_username(str(row[fields["firstname"]]), str(row[fields["surname"]]), licence)
+                user, _ = User.objects.get_or_create(username=username)
+            user.first_name = str(row[fields["firstname"]] or "")
+            user.last_name = str(row[fields["surname"]] or "")
+            user.email = email
+            user.save()
+            rider, rider_created = self.get_or_create(user=user, defaults={"licenceno": licence})
+            changes = []
+            primary = find_club(row[fields["primary_club"]])
+            for attr, key in (("licenceno", "licence"), ("postcode", "postcode")):
+                value = licence if key == "licence" else str(row[fields[key]] or "")
+                if value and getattr(rider, attr) != value:
+                    setattr(rider, attr, value)
+                    changes.append(attr)
+            gender = str(row[fields["gender"]] or "")[:1].upper()
+            if gender in ("M", "F") and rider.gender != gender:
+                rider.gender = gender
+                changes.append("gender")
+            if rider.club_id != primary.id:
+                rider.club = primary
+                changes.append("club")
+            rider.save()
+            active.add(rider.pk)
+            category_text = str(row[fields["membership"]] or "")
+            category = (MEMBERSHIP_CATEGORY_RACE if "Race" in category_text else
+                        MEMBERSHIP_CATEGORY_RIDE if "Ride" in category_text else
+                        MEMBERSHIP_CATEGORY_CLUB if "Club" in category_text else MEMBERSHIP_CATEGORY_RIDE)
+            expiry = row[fields["end_date"]]
+            membership = Membership.objects.filter(rider=rider, club=primary,
+                                                    date__year=getattr(expiry, "year", today.year)).first()
+            if membership is None:
+                membership = Membership(rider=rider, club=primary, date=expiry,
+                                        category=category, last_validated=timezone.now())
+            else:
+                membership.date = expiry
+                membership.category = category
+                membership.last_validated = timezone.now()
+            membership.save()
+            member_clubs = {primary.pk}
+            for club_name in str(row[fields["additional_clubs"]] or "").split(","):
+                other = find_club(club_name)
+                if not str(club_name).strip() or other.pk == primary.pk:
+                    continue
+                member_clubs.add(other.pk)
+                add_on = Membership.objects.filter(rider=rider, club=other,
+                                                    date__year=getattr(expiry, "year", today.year)).first()
+                if add_on is None:
+                    add_on = Membership(rider=rider, club=other, date=expiry,
+                                        category=category, add_on=True, last_validated=timezone.now())
+                else:
+                    add_on.date = expiry
+                    add_on.category = category
+                    add_on.add_on = True
+                add_on.save()
+            Membership.objects.filter(rider=rider, date__year=getattr(expiry, "year", today.year)).exclude(club_id__in=member_clubs).delete()
+            if is_new or rider_created:
+                added.append(rider)
+            else:
+                updated.append({"user": user, "changes": changes})
+
+        revoked = list(self.filter(club=club, membership__date__gte=today).exclude(pk__in=active).distinct())
+        Membership.objects.filter(club=club, rider__in=revoked, date__gte=today).delete()
+        logging.getLogger("races").info("JustGo import for %s: %d added, %d updated, %d revoked", club, len(added), len(updated), len(revoked))
+        return {"added": added, "updated": updated, "revoked": revoked}
 
 
 GENDER_CHOICES = (("M", "Male"), ("F", "Female"), ("O", "Other"))
