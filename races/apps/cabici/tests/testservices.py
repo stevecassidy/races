@@ -32,7 +32,6 @@ from races.apps.cabici.services.results import ResultUploadError, upload_results
 
 
 class ResultUploadTests(TestCase):
-
     fixtures = ["clubs", "courses", "races", "users", "riders"]
 
     def setUp(self):

@@ -28,7 +28,6 @@ from races.apps.cabici.models import ClubGrade, Race, RaceResult, Rider
 
 
 class Command(BaseCommand):
-
     def handle(self, *args, **options):
 
         # generate some randomised race results

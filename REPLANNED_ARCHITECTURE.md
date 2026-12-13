@@ -145,6 +145,7 @@ class ContentPage(models.Model):
     class Meta:
         unique_together = [("club", "slug")]
 
+
 class Post(models.Model):
     # Similar to ContentPage plus:
     excerpt = models.TextField(blank=True)

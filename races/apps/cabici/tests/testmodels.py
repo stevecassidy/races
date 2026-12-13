@@ -26,7 +26,6 @@ from races.apps.cabici.models import Club, Race, RaceCourse, Rider
 
 
 class ModelTests(TestCase):
-
     def test_club(self):
         """Test creation of clubs and some methods"""
 

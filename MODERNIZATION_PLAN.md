@@ -1464,27 +1464,28 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 
+
 class RaceViewSet(viewsets.ModelViewSet):
-    queryset = Race.objects.select_related('club', 'location').all()
+    queryset = Race.objects.select_related("club", "location").all()
     serializer_class = RaceSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['club', 'status', 'discipline']
-    search_fields = ['title', 'location__name']
-    ordering_fields = ['date', 'title']
-    
+    filterset_fields = ["club", "status", "discipline"]
+    search_fields = ["title", "location__name"]
+    ordering_fields = ["date", "title"]
+
     def get_queryset(self):
         queryset = super().get_queryset()
-        if self.request.query_params.get('select') == 'future':
+        if self.request.query_params.get("select") == "future":
             queryset = queryset.filter(date__gte=timezone.now().date())
         return queryset
-    
-    @action(detail=True, methods=['post'])
+
+    @action(detail=True, methods=["post"])
     def upload_results(self, request, pk=None):
         race = self.get_object()
         serializer = ResultUploadSerializer(data=request.data)
         if serializer.is_valid():
             # Process results
-            return Response({'status': 'success'})
+            return Response({"status": "success"})
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 ```
 

@@ -26,7 +26,6 @@ from races.apps.cabici.models import Race
 
 
 class Command(BaseCommand):
-
     def add_arguments(self, parser):
         parser.add_argument("csvfile", nargs="+", type=str)
 
@@ -35,7 +34,6 @@ class Command(BaseCommand):
         racepk = 1
 
         for csvfile in options["csvfile"]:
-
             race = Race.objects.get(pk=racepk)
 
             race.load_csv_results(csvfile)

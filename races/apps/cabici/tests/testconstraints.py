@@ -44,7 +44,6 @@ from races.apps.cabici.models import (
 
 
 class ConstraintTests(TestCase):
-
     fixtures = ["users", "clubs", "courses", "races", "riders"]
 
     def setUp(self):

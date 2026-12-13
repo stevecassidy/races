@@ -26,7 +26,6 @@ from races.apps.cabici.models import Rider
 
 
 class Command(BaseCommand):
-
     def add_arguments(self, parser):
         parser.add_argument("--rider", dest="rider")
         parser.add_argument("--merge", dest="merge")
@@ -43,7 +42,6 @@ class Command(BaseCommand):
                     print(rider.user.pk, rider)
         else:
             if options["rider"]:
-
                 rider = Rider.objects.get(user__id__exact=options["rider"])
                 print("Rider:", rider)
 

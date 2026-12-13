@@ -31,7 +31,6 @@ from races.apps.cabici.geoposition import GeopositionField
 
 
 class Club(models.Model):
-
     name = models.CharField(max_length=100)
     website = models.URLField(max_length=400)
     slug = models.SlugField()  # short name eg. WVCC, MWCC for use in URL
@@ -151,7 +150,6 @@ def default_grading():
 
 
 class Race(models.Model):
-
     # empty help texts here to force help element in forms
     title = models.CharField(max_length=100)
     date = models.DateField(help_text=" ")
@@ -228,10 +226,17 @@ class RiderManager(models.Manager):
         by both the web upload and the command-line management command.
         """
         fields = {
-            "surname": "Surname", "firstname": "Firstname", "licence": "MID",
-            "email": "Email Address", "postcode": "Postcode", "gender": "Gender",
-            "dob": "DOB", "membership": "Membership", "end_date": "Expiry Date",
-            "status": "State", "primary_club": "Primary Club",
+            "surname": "Surname",
+            "firstname": "Firstname",
+            "licence": "MID",
+            "email": "Email Address",
+            "postcode": "Postcode",
+            "gender": "Gender",
+            "dob": "DOB",
+            "membership": "Membership",
+            "end_date": "Expiry Date",
+            "status": "State",
+            "primary_club": "Primary Club",
             "additional_clubs": "Additional Clubs",
         }
         if isinstance(excel_file, str):
@@ -244,11 +249,7 @@ class RiderManager(models.Manager):
         # Older JustGo exports do not include every profile field. The
         # membership and identity columns are required, while profile fields
         # such as postcode may be absent from otherwise valid exports.
-        required_fields = [
-            fields[key]
-            for key in fields
-            if key not in {"postcode", "dob"}
-        ]
+        required_fields = [fields[key] for key in fields if key not in {"postcode", "dob"}]
         missing = [name for name in required_fields if name not in rows[0]]
         if missing:
             raise ValueError("Uploaded spreadsheet is missing the column(s): %s" % ", ".join(missing))
@@ -312,15 +313,25 @@ class RiderManager(models.Manager):
             rider.save()
             active.add(rider.pk)
             category_text = str(row[fields["membership"]] or "")
-            category = (MEMBERSHIP_CATEGORY_RACE if "Race" in category_text else
-                        MEMBERSHIP_CATEGORY_RIDE if "Ride" in category_text else
-                        MEMBERSHIP_CATEGORY_CLUB if "Club" in category_text else MEMBERSHIP_CATEGORY_RIDE)
+            category = (
+                MEMBERSHIP_CATEGORY_RACE
+                if "Race" in category_text
+                else (
+                    MEMBERSHIP_CATEGORY_RIDE
+                    if "Ride" in category_text
+                    else MEMBERSHIP_CATEGORY_CLUB
+                    if "Club" in category_text
+                    else MEMBERSHIP_CATEGORY_RIDE
+                )
+            )
             expiry = row[fields["end_date"]]
-            membership = Membership.objects.filter(rider=rider, club=primary,
-                                                    date__year=getattr(expiry, "year", today.year)).first()
+            membership = Membership.objects.filter(
+                rider=rider, club=primary, date__year=getattr(expiry, "year", today.year)
+            ).first()
             if membership is None:
-                membership = Membership(rider=rider, club=primary, date=expiry,
-                                        category=category, last_validated=timezone.now())
+                membership = Membership(
+                    rider=rider, club=primary, date=expiry, category=category, last_validated=timezone.now()
+                )
             else:
                 membership.date = expiry
                 membership.category = category
@@ -332,17 +343,26 @@ class RiderManager(models.Manager):
                 if not str(club_name).strip() or other.pk == primary.pk:
                     continue
                 member_clubs.add(other.pk)
-                add_on = Membership.objects.filter(rider=rider, club=other,
-                                                    date__year=getattr(expiry, "year", today.year)).first()
+                add_on = Membership.objects.filter(
+                    rider=rider, club=other, date__year=getattr(expiry, "year", today.year)
+                ).first()
                 if add_on is None:
-                    add_on = Membership(rider=rider, club=other, date=expiry,
-                                        category=category, add_on=True, last_validated=timezone.now())
+                    add_on = Membership(
+                        rider=rider,
+                        club=other,
+                        date=expiry,
+                        category=category,
+                        add_on=True,
+                        last_validated=timezone.now(),
+                    )
                 else:
                     add_on.date = expiry
                     add_on.category = category
                     add_on.add_on = True
                 add_on.save()
-            Membership.objects.filter(rider=rider, date__year=getattr(expiry, "year", today.year)).exclude(club_id__in=member_clubs).delete()
+            Membership.objects.filter(rider=rider, date__year=getattr(expiry, "year", today.year)).exclude(
+                club_id__in=member_clubs
+            ).delete()
             if is_new or rider_created:
                 added.append(user)
             else:
@@ -351,7 +371,9 @@ class RiderManager(models.Manager):
         revoked_riders = list(self.filter(club=club, membership__date__gte=today).exclude(pk__in=active).distinct())
         Membership.objects.filter(club=club, rider__in=revoked_riders, date__gte=today).delete()
         revoked = [rider.user for rider in revoked_riders]
-        logging.getLogger("races").info("JustGo import for %s: %d added, %d updated, %d revoked", club, len(added), len(updated), len(revoked))
+        logging.getLogger("races").info(
+            "JustGo import for %s: %d added, %d updated, %d revoked", club, len(added), len(updated), len(revoked)
+        )
         return {"added": added, "updated": updated, "revoked": revoked}
 
 

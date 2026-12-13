@@ -45,7 +45,6 @@ class RaceStaffAdmin(admin.StackedInline):
 
 
 class RaceAdmin(admin.ModelAdmin):
-
     model = Race
     date_hierarchy = "date"
     list_display = ["date", "club", "title", "location", "status"]

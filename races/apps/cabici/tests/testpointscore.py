@@ -43,7 +43,6 @@ from races.apps.cabici.services.pointscore import (
 
 
 class PointscoreTests(TestCase):
-
     fixtures = ["users", "clubs", "courses", "riders"]
 
     def test_create(self):

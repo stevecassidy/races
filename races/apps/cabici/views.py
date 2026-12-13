@@ -48,7 +48,6 @@ class HomePage(ListView):
 
 
 class ClubOfficialRequiredMixin(AccessMixin):
-
     @method_decorator(login_required)
     def dispatch(self, request, *args, **kwargs):
 

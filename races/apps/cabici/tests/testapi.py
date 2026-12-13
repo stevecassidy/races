@@ -47,7 +47,6 @@ OGE = {
 
 
 class APITests(APITestCase):
-
     fixtures = ["clubs", "courses", "races", "users", "riders", "clubroles"]
 
     def setUp(self):

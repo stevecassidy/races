@@ -310,15 +310,16 @@ screens and is **replaced, not extended** (rationale and evidence:
 from rest_framework import viewsets, filters
 from rest_framework.decorators import action
 
+
 class RaceViewSet(viewsets.ModelViewSet):
-    queryset = Race.objects.select_related('club', 'location').all()
+    queryset = Race.objects.select_related("club", "location").all()
     serializer_class = RaceSerializer
     permission_classes = [CanManageClub]
     filterset_class = RaceFilter
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['title', 'location__name']
+    search_fields = ["title", "location__name"]
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def upload_results(self, request, pk=None):
         # delegates to services.results; atomic; returns typed errors
         pass

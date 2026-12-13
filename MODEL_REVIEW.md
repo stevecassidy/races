@@ -815,32 +815,34 @@ Reproducible probes used above (run with `races.settings.testing`):
 # A1: score() ignores configuration
 import inspect
 from races.apps.cabici.usermodel import PointScore
+
 src = inspect.getsource(PointScore.score)
-assert not any(p in src for p in ("self.points", "self.smallpoints",
-                                  "self.participation", "self.method",
-                                  "self.smallthreshold"))
+assert not any(
+    p in src for p in ("self.points", "self.smallpoints", "self.participation", "self.method", "self.smallthreshold")
+)
 # -> locals: ['points = [7, 6, 5, 4, 3]', 'smallpoints = [5, 4]', 'participation = 2']
 
 # A2: inverted choices
 from races.apps.cabici.usermodel import Membership
+
 Membership._meta.get_field("category").choices
 # -> [('Ride', 'ride'), ('Race', 'race'), ('Non-riding', 'non-riding')]
-Membership(category="Race").get_category_display()   # -> 'race'
-Membership(category="race").get_category_display()   # -> 'race'
+Membership(category="Race").get_category_display()  # -> 'race'
+Membership(category="race").get_category_display()  # -> 'race'
 
 # A3: dead reverse targets / admin 500
 from django.urls import reverse, NoReverseMatch
-reverse("race", kwargs={"pk": 1, "slug": "X"})       # -> NoReverseMatch
+
+reverse("race", kwargs={"pk": 1, "slug": "X"})  # -> NoReverseMatch
 # GET /admin/r/<content_type_id>/<race_id>/  -> NoReverseMatch (500)
 
 # A6: ical ingest raises, verified with the repo's own fixture
 from unittest import mock
 from races.apps.cabici.models import Club
-club = Club.objects.create(name="CCCC", slug="CCCC",
-                           icalurl="http://example.org/x.ical")
+
+club = Club.objects.create(name="CCCC", slug="CCCC", icalurl="http://example.org/x.ical")
 with mock.patch("races.apps.cabici.models.urlopen") as m:
-    m.return_value.read.return_value = open(
-        "races/apps/cabici/tests/cccc.ical", "rb").read()
+    m.return_value.read.return_value = open("races/apps/cabici/tests/cccc.ical", "rb").read()
     club.ingest_ical()
 # -> TypeError: Race() got unexpected keyword arguments: 'time'
 # Race._meta.local_fields has starttime/signontime, never 'time'
@@ -848,13 +850,14 @@ with mock.patch("races.apps.cabici.models.urlopen") as m:
 
 # A7: ingest tests collect nothing
 import unittest
-unittest.TestLoader().loadTestsFromName(
-    "races.apps.cabici.tests.testingest").countTestCases()   # -> 0
+
+unittest.TestLoader().loadTestsFromName("races.apps.cabici.tests.testingest").countTestCases()  # -> 0
 
 # A8: member_category is sent by the client, dropped by the server
 import json
+
 payload = json.load(open("races/apps/cabici/tests/result-upload.json"))
-assert "member_category" in payload["riders"][1]        # client sends it
+assert "member_category" in payload["riders"][1]  # client sends it
 # api.py hardcodes it instead:
 #   line 694: Membership(..., category="race")
 #   line 757: Membership(..., category="race", ...)
@@ -894,10 +897,21 @@ assert "member_category" in payload["riders"][1]        # client sends it
 #   retire: A4, A5, A6, A7   decide-then-fix: A8, A9
 
 # B: integrity census
-for model in (Club, Race, RaceCourse, RacePrototype, Membership, PointScore,
-              RaceResult, PointscoreTally, ClubRole, UserRole, ClubGrade, Rider):
-    print(model.__name__, model._meta.unique_together,
-          model._meta.constraints, model._meta.indexes)
+for model in (
+    Club,
+    Race,
+    RaceCourse,
+    RacePrototype,
+    Membership,
+    PointScore,
+    RaceResult,
+    PointscoreTally,
+    ClubRole,
+    UserRole,
+    ClubGrade,
+    Rider,
+):
+    print(model.__name__, model._meta.unique_together, model._meta.constraints, model._meta.indexes)
 # only RaceStaff (rider,race,role) and RaceResult (race,grade,number)/(race,rider)
 
 # data census (fixtures)

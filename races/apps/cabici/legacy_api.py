@@ -88,7 +88,6 @@ class CustomAuthTokenSerializer(serializers.Serializer):
         password = attrs.get("password")
 
         if email and password:
-
             user_from_email = User.objects.get(email__iexact=email)
             if not user_from_email:
                 msg = _("Email not valid")
@@ -248,7 +247,6 @@ class RaceResultPermission(permissions.BasePermission):
 
 
 class ClubSerializer(serializers.HyperlinkedModelSerializer):
-
     races = serializers.HyperlinkedRelatedField(many=True, queryset=Race.objects.all(), view_name="race-detail")
     url = relations.HyperlinkedIdentityField(lookup_field="slug", view_name="club-detail")
 
@@ -258,7 +256,6 @@ class ClubSerializer(serializers.HyperlinkedModelSerializer):
 
 
 class ClubBriefSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = Club
         fields = ("name", "id", "slug", "manage_members")
@@ -276,7 +273,6 @@ class ClubDetail(generics.RetrieveUpdateDestroyAPIView):
 
 
 class UserRoleSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = UserRole
         fields = ("id", "user", "club", "role")
@@ -305,7 +301,6 @@ class UserRoleSerializer(serializers.ModelSerializer):
 
 
 class UserRolesView(generics.ListCreateAPIView):
-
     serializer_class = UserRoleSerializer
 
     def get_queryset(self):
@@ -500,7 +495,6 @@ class RaceStaffDetail(generics.RetrieveUpdateDestroyAPIView):
 
 
 class RiderSerializer(serializers.HyperlinkedModelSerializer):
-
     first_name = serializers.CharField(source="user.first_name", read_only=True)
     last_name = serializers.CharField(source="user.last_name", read_only=True)
     club = serializers.CharField(source="club.name", read_only=True)
@@ -577,7 +571,6 @@ class RiderDetail(generics.RetrieveUpdateDestroyAPIView):
 
 
 class PointScoreBriefSerializer(serializers.HyperlinkedModelSerializer):
-
     club = ClubBriefSerializer(read_only=True)
 
     class Meta:
@@ -603,7 +596,6 @@ class PointScoreList(generics.ListCreateAPIView):
 
 
 class PointScoreSerializer(serializers.HyperlinkedModelSerializer):
-
     results = serializers.SerializerMethodField("result_list")
     club = serializers.SerializerMethodField("club_name")
 
@@ -641,7 +633,6 @@ class PointScoreDetail(generics.RetrieveUpdateDestroyAPIView):
 
 
 class RaceResultSerializer(serializers.ModelSerializer):
-
     rider = serializers.SerializerMethodField("rider_name")
     riderid = serializers.SerializerMethodField("rider_id")
     club = serializers.SerializerMethodField("club_name")
@@ -675,7 +666,6 @@ class RaceResultSerializer(serializers.ModelSerializer):
 
 @permission_classes((RaceResultPermission,))
 class RaceResultList(generics.ListCreateAPIView):
-
     serializer_class = RaceResultSerializer
 
     def get_queryset(self):

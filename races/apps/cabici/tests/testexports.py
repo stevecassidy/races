@@ -44,7 +44,6 @@ from races.apps.cabici.services.exports import (
 
 
 class ExportTests(TestCase):
-
     fixtures = ["clubs", "courses", "races", "users", "riders"]
 
     def setUp(self):

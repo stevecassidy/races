@@ -65,7 +65,6 @@ def duplicate_keys(rows, fields):
 
 
 class Command(BaseCommand):
-
     help = "Report (and optionally fix) rows that would violate the integrity constraints."
 
     def add_arguments(self, parser):

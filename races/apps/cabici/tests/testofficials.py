@@ -177,7 +177,6 @@ class OfficialsTests(TestCase):
         self.assertEqual(len(dhs), len(counted_helpers))
         # all should be zero except for dhs[0] and dhs[1]
         for rc in counted_helpers:
-
             if rc[1] in [dhs[0], dhs[1]]:
                 self.assertEqual(3, rc[0])
             else:
