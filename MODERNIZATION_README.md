@@ -8,8 +8,10 @@ Welcome to the Cabici application modernization project! This directory contains
 |----------|---------|-----------|
 | **[QUICK_START.md](QUICK_START.md)** | Getting started guide | Starting the project |
 | **[MODERNIZATION_SUMMARY.md](MODERNIZATION_SUMMARY.md)** | High-level overview | Understanding the approach |
-| **[MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md)** | Task tracking | Daily development |
-| **[MODERNIZATION_PLAN.md](MODERNIZATION_PLAN.md)** | Detailed implementation guide | Implementing each phase |
+| **[MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md)** | Task tracking (authoritative) | Daily development |
+| **[MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md)** | Old tracker, superseded by v2 | Reference only |
+| **[MODERNIZATION_PLAN.md](MODERNIZATION_PLAN.md)** | Detailed implementation guide (frontend design in §3+ superseded) | Implementing each phase |
+| **[REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md)** | Operative management + Astro presentation split | Before planning frontend work |
 | **[MODEL_REVIEW.md](MODEL_REVIEW.md)** | Model & API review (Phase 2 input) | Before touching models or the API |
 | **[TECHNICAL_ASSESSMENT.md](TECHNICAL_ASSESSMENT.md)** | Current state analysis | Understanding the codebase |
 
@@ -40,37 +42,42 @@ Transform the Cabici cycling application into a modern, maintainable system:
 └─────────────────────────────────────┘
 ```
 
-### After (Target)
+### After (Target — replanned)
 ```
-            one repo, two apps, one generated client
+          one repo, three apps, one generated client
 ┌──────────────────────────────┐   ┌───────────────────────┐
-│ frontend/apps/raceday        │   │ Django 5.2            │
-│  (vendored, offline PWA)     │──►│  /api/v1/  (DRF)      │
+│ frontend/apps/manage         │   │ Django 5.2            │
+│  (React management SPA)      │──►│  /api/v1/  (DRF)      │
 ├──────────────────────────────┤   │                       │
-│ frontend/apps/web            │   │  OpenAPI schema ──────┼──► frontend/
-│  (replaces the Django views) │──►│                       │    packages/api-client
+│ frontend/apps/raceday        │   │  OpenAPI schema ──────┼──► frontend/
+│  (vendored, offline PWA)     │──►│                       │    packages/api-client
 ├──────────────────────────────┤   │  JWT auth             │    (generated types)
-│ React 18 + TS + Vite + MUI   │   │                       │
+│ frontend/apps/web            │   │                       │
+│  (Astro public site,         │──►│  CORS: keep-listed    │
+│   per-club, cross-origin)    │   │  Astro origins only   │
 └──────────────────────────────┘   └───────────────────────┘
 ```
 
-The stack is fixed by the app already in production: **React 18 + TypeScript +
-Vite + MUI + react-hook-form + axios + Vitest** — which settles the plan's earlier
-open questions (“Tailwind or MUI”, HTTP client, form library). The deployment
-topology (serve both builds from Django via WhiteNoise on one origin, dropping
-CORS entirely, versus separate static hosting) is an open decision recorded in
-MODERNIZATION_PLAN §3.1.
+The management stack is fixed by the app already in production: **React 18 +
+TypeScript + Vite + MUI + react-hook-form + axios + Vitest**. The replanned
+architecture ([REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md)) adds a third
+build target — an **Astro** public/presentation site deployed once per club,
+cross-origin — while `apps/manage` and `apps/raceday` are served same-origin by
+Django via WhiteNoise. CORS therefore survives, but only as a keep-list for the
+Astro origins (this superseds the earlier “CORS deleted outright” decision).
 
 ## ⏱️ Timeline
 
-**Total Duration:** 38 weeks (~9 months part-time)
+**Total Duration:** ~38 weeks part-time (re-sequenced by the replan; see
+REPLANNED_ARCHITECTURE.md and MODERNIZATION_CHECKLIST_v2.md)
 
 - **Phase 1:** Foundation (4 weeks) ✅ complete
-- **Phase 2:** Backend API rebuild (8 weeks)
-- **Phase 3:** React Frontend (14 weeks)
-- **Phase 4:** Integration & Deployment (4 weeks)
-- **Phase 5:** Optimization (5 weeks)
-- **Buffer:** 3 weeks
+- **Phase 2:** Backend API rebuild — **in progress**
+- **Phase 3:** Frontend monorepo setup
+- **Phase 4:** Management frontend (React: `apps/manage` + vendored `apps/raceday`)
+- **Phase 5:** Presentation frontend (Astro: `apps/web`)
+- **Phase 6:** Integration & Deployment
+- **Phase 7:** Optimization (ongoing)
 
 ### Key Decision: the existing API is rebuilt, not adapted
 
@@ -110,21 +117,22 @@ Reading both clients is what made this a Phase 2 task rather than a Phase 3 one:
   all — but there is no authoritative membership source to build against yet, so
   the membership track waits for the provider spec.
 
-### Key Decision: one repo, two apps (monorepo), served same-origin
+### Key Decision: one repo, three apps (monorepo)
 
-Both React apps live under a `frontend/` workspace root — `apps/raceday` (the
-vendored entry app), `apps/web` (the SPA replacing the Django views) and
-`packages/api-client` (generated from the server's OpenAPI schema). This supersedes
-the earlier “separate frontend repository” recommendation, and the reason is D1/D2
-themselves: two repos hand-maintaining one wire format, with every layer mocking
-the layer beneath it, is exactly how a silent data-loss bug survived. A generated
-shared client makes that class of bug uncompilable.
+All three frontends live under a `frontend/` workspace root — `apps/manage` (React
+management SPA), `apps/raceday` (the vendored race-day PWA), `apps/web` (Astro public
+site) and `packages/api-client` (generated from the server's OpenAPI schema). This
+supersedes the earlier “separate frontend repository” recommendation, and the reason
+is D1/D2 themselves: two repos hand-maintaining one wire format, with every layer
+mocking the layer beneath it, is exactly how a silent data-loss bug survived. A
+generated shared client makes that class of bug uncompilable.
 
-**Deployment is same-origin:** Django serves both builds via WhiteNoise, so
-**CORS is deleted outright**, the refresh token can be an httpOnly cookie, and
-there is one image and one cutover. `apps/raceday` must therefore mount on a
-subpath (`/raceday/`) — it is not configured for that today. The split remains
-available later because the apps are already separate build outputs.
+**Deployment is a hybrid:** Django serves the two management builds via WhiteNoise
+on one origin (`/` for `apps/manage`, `/raceday/` for the PWA), so the refresh token
+can be an httpOnly cookie and there is one image and one cutover for them. The
+replanned Astro site is deployed separately, once per club, and talks to the API
+cross-origin — so CORS is not deleted but kept as a tight origin keep-list. See
+REPLANNED_ARCHITECTURE.md §1 and §5.
 
 ### Key Decision: Angular is live, and it is the compatibility target
 
@@ -198,27 +206,32 @@ ruff check . && black --check . && python bin/runtests.py
 
 1. **[QUICK_START.md](QUICK_START.md)** - Start here for setup instructions
 2. **[MODERNIZATION_SUMMARY.md](MODERNIZATION_SUMMARY.md)** - Understand the overall approach
-3. **[MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md)** - Your daily task list
-4. **[MODERNIZATION_PLAN.md](MODERNIZATION_PLAN.md)** - Detailed phase-by-phase guidance
+3. **[REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md)** - The operative architecture
+4. **[MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md)** - Your daily task list
+5. **[MODERNIZATION_PLAN.md](MODERNIZATION_PLAN.md)** - Detailed phase-by-phase guidance (backend)
 
 ## 📊 Progress Tracking
 
 ### Current Status
 
 ```
-Phase 1: Foundation               [██████████] 100% ✅
-Phase 2: Backend API Rebuild      [░░░░░░░░░░] 0%  ← replanned 2026-10-11
-Phase 3: React Frontend           [░░░░░░░░░░] 0%
-Phase 4: Integration & Deployment [░░░░░░░░░░] 0%
-Phase 5: Optimization             [░░░░░░░░░░] 0%
+Phase 1: Foundation              [██████████] 100% ✅
+Phase 2: Backend API Rebuild     [█████░░░░░] ~50% ← in progress
+Phase 3: Frontend Monorepo Setup [░░░░░░░░░░] 0%
+Phase 4: Management Frontend     [░░░░░░░░░░] 0%
+Phase 5: Presentation (Astro)    [░░░░░░░░░░] 0%
+Phase 6: Integration & Deploy    [░░░░░░░░░░] 0%
+Phase 7: Optimization            [░░░░░░░░░░] 0%
 ───────────────────────────────────────────────
-Overall Progress:                 [█░░░░░░░░░] 10%
+Overall Progress:                [██░░░░░░░░] ~20%
 ```
 
-Verified state of the `modernization` branch (2026-10-11): Django 5.2 / Python
-3.14, clean-install boot, 49 tests passing, coverage 44%, lint/format/type
-checks gated in CI. See "Phase 1 Exit Notes" in
-[`MODERNIZATION_CHECKLIST.md`](MODERNIZATION_CHECKLIST.md).
+Verified state of the `modernization` branch (2026-12-13): Django 5.2 / Python
+3.14, clean-install boot, 126 tests passing, lint/format/type
+checks gated in CI, plus the v1 contract-first API (read layer + auth + schema)
+landed on top of Phase 1. See the per-phase notes in
+[`MODERNIZATION_CHECKLIST_v2.md`](MODERNIZATION_CHECKLIST_v2.md) and the original
+Phase 1 exit notes in [`MODERNIZATION_CHECKLIST.md`](MODERNIZATION_CHECKLIST.md).
 
 ### Milestones
 
@@ -239,13 +252,13 @@ checks gated in CI. See "Phase 1 Exit Notes" in
 - Docker
 
 ### Frontend
-- React 18
-- TypeScript
-- Vite (build tool)
+- React 18 + TypeScript + Vite (management apps)
 - React Router 6
 - TanStack Query (React Query)
-- React 18 + TypeScript + Vite + **Material UI** (fixed by the vendored race-day
-  app), pnpm workspaces under `frontend/`
+- **Material UI** for `apps/manage` + `apps/raceday` (fixed by the vendored
+  race-day app)
+- **Astro** + React islands (+ Tailwind) for the public site `apps/web`
+- pnpm workspaces under `frontend/`
 - Axios
 
 ### Development Tools
@@ -257,9 +270,11 @@ checks gated in CI. See "Phase 1 Exit Notes" in
 - GitHub Actions (CI/CD)
 
 ### Infrastructure
-- Docker + Docker Compose (multi-stage: Node builds both SPAs)
-- **Same-origin:** Django + WhiteNoise serve the SPA builds — no separate frontend
-  hosting, no CORS ~~Vercel or Netlify~~ (deferred; the split stays available)
+- Docker + Docker Compose (multi-stage: Node builds the management SPAs)
+- **Same-origin management apps:** Django + WhiteNoise serve `apps/manage` and
+  `apps/raceday`
+- **Cross-origin Astro:** `apps/web` deployed once per club (Cloudflare Pages /
+  Netlify recommended); Django CORS keep-lists the Astro origins
 - Digital Ocean (backend)
 - Sentry (monitoring — already a dependency of `apps/raceday`)
 
@@ -356,15 +371,17 @@ environment, never assumed, and not as a `Co-Authored-By` trailer. See
 
 ## 🎯 Next Steps
 
-Phase 1 (Foundation) is complete. From here:
+Phase 1 (Foundation) is complete and Phase 2 (Backend API) is in progress. From here:
 
 1. ✅ **Read this README** - You're here!
-2. ⬜ **Scan [MODERNIZATION_SUMMARY.md](MODERNIZATION_SUMMARY.md)** - Understand the plan
-3. ⬜ **Read the Phase 1 Exit Notes** in [MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md) - what works, what's owed
+2. ⬜ **Read [REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md)** — the operative
+   management + Astro presentation split
+3. ⬜ **Track progress daily** with [MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md)
 4. ⬜ **Read [MODEL_REVIEW.md](MODEL_REVIEW.md)** — why the API is being rebuilt,
    what the models need, and the D1–D4 race-day upload defects
-5. ⬜ **Start Phase 2.0** — the retirement pass, then model hardening
-6. ⬜ **Track progress** — Use the checklist daily
+5. ⬜ **Continue Phase 2** — finish 2.4 (uniform write permissions, pagination,
+   club scoping), then 2.5 content API, 2.6 race-day contract, then retire
+   `legacy_api.py` (2.8)
 
 ```bash
 # set up a development environment
@@ -377,11 +394,12 @@ python bin/runtests.py
 
 ## 📝 Project Status
 
-**Status:** ✅ Phase 1 complete - Moving to Phase 2 (Backend API)  
+**Status:** Phase 2 (Backend API) in progress  
 **Created:** 2026-08-29  
-**Last Updated:** 2026-10-11  
-**Target Completion:** Q2 2027 (9 months from start)  
-**Current Phase:** Phase 2 - Backend API Rebuild (starts with model hardening)
+**Last Updated:** 2026-12-13  
+**Target Completion:** Q2 2027  
+**Current Phase:** Phase 2 - Backend API Rebuild (retirement, most model hardening,
+the v1 read layer and auth are on `modernization`; 2.4–2.8 remain)
 
 ---
 

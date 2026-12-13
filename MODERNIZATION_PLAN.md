@@ -1,5 +1,14 @@
 # Django Application Modernization Plan
 
+> **Supersession note (2026-12-13).** The *frontend* design in this document
+> (§3 onwards — a single React SPA replacing the Django views, with CORS deleted
+> via same-origin deployment) is **superseded** by
+> [REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md): React `apps/manage` +
+> `apps/raceday` (same-origin) plus an Astro presentation site `apps/web`
+> (per-club, cross-origin, CORS keep-listed). The Phase 2 backend rebuild
+> described here remains the operative backend plan; day-to-day progress is
+> tracked in [MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md).
+
 ## Executive Summary
 
 This document outlines a comprehensive plan to modernize the Cabici racing application from its current state (Django 4.2 with jQuery-based templates) to a modern architecture with Django 5.x backend API and React frontend. **The work will be done on a development branch with a single production deployment when complete.**
