@@ -13,6 +13,10 @@ the previous plan remain marked. The phase sequence has been revised:
 `modernization`, each landing as a reviewed pull request. `modernization` is the
 integration branch and is never committed to directly.
 
+**Status refreshed 2026-12-13:** 2.4 checkboxes reconciled against the code that has
+landed on `modernization`, and the phase headers below corrected (only Phase 1 is
+complete; Phases 3–7 are not started).
+
 ---
 
 ## ✅ Phase 1: Foundation — COMPLETE
@@ -24,7 +28,7 @@ See original checklist for detailed verification. Summary:
 
 ---
 
-## ✅ Phase 2: Backend API Rebuild
+## ⏳ Phase 2: Backend API Rebuild — IN PROGRESS
 
 Goals:
 1. Complete the API for **all** domain resources
@@ -126,7 +130,8 @@ Goals:
 
 ### 2.4 Core CRUD Implementation
 
-Code structure:
+Target code structure (the landed code is flat — `api/{views,serializers,filters,urls}.py` —
+split into this layout as it grows):
 ```
 races/apps/cabici/
   models.py
@@ -144,13 +149,15 @@ races/apps/cabici/
                        # pointscore.py, auth.py, content.py
 ```
 
-- [ ] ViewSets + DefaultRouter under `/api/v1/`
-- [ ] Explicit serializer fields; write shapes separated from read shapes
-- [ ] `select_related` / `prefetch_related` on every queryset
+- [x] ViewSets for the core resources under `/api/v1/` (explicit URL map in `api/urls.py`; `DefaultRouter` not yet introduced)
+- [x] Explicit serializer fields on the shipped resources (`api/serializers.py`, no `__all__`); **read/write shape split still outstanding**
+- [x] `select_related` / `prefetch_related` on every queryset
+- [x] Schema annotations (`drf-spectacular`) on the shipped viewsets/actions
 - [ ] Club scoping: public list endpoints default to the requesting club (via `?club=` or domain-based routing)
 - [ ] Pagination on every list endpoint (200 default, 1000 max)
 - [ ] `transaction.atomic()` around every multi-row write
-- [ ] Schema annotations (`drf-spectacular`) on each viewset/action
+- [ ] **Write permissions:** every shipped ViewSet still declares `permission_classes = (AllowAny,)` — writes (POST/PUT/PATCH/DELETE) are open to anonymous clients; pair with the 2.3 “permission classes applied uniformly” item (official of owning club)
+
 
 ### 2.5 Content Management API (New)
 
@@ -204,7 +211,7 @@ races/apps/cabici/
 
 ---
 
-## ✅ Phase 3: Frontend Monorepo Setup
+## Phase 3: Frontend Monorepo Setup — not started
 
 ### 3.1 Workspace & Tooling
 
@@ -236,7 +243,7 @@ races/apps/cabici/
 
 ---
 
-## ✅ Phase 4: Management Frontend (React)
+## Phase 4: Management Frontend (React) — not started
 
 **Stack:** React 18 + Vite + TypeScript + MUI + TanStack Query + React Hook Form + React Router 6 + Vitest. Matches the race-day app so `packages/ui` and `packages/api-client` are used identically.
 
@@ -308,7 +315,7 @@ races/apps/cabici/
 
 ---
 
-## ✅ Phase 5: Presentation Frontend (Astro)
+## Phase 5: Presentation Frontend (Astro) — not started
 
 **Stack:** Astro + React islands + TanStack Query + Tailwind CSS (or matching MUI)
 
@@ -355,7 +362,7 @@ races/apps/cabici/
 
 ---
 
-## ✅ Phase 6: Integration & Deployment
+## Phase 6: Integration & Deployment — not started
 
 ### 6.1 Backend + Management Apps
 
@@ -416,7 +423,7 @@ races/apps/cabici/
 
 ---
 
-## ✅ Phase 7: Optimization (Ongoing)
+## Phase 7: Optimization (Ongoing) — not started
 
 - [ ] Database query optimization (N+1 elimination, indexes)
 - [ ] Redis caching for API responses

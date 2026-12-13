@@ -1,6 +1,14 @@
 # Modernization Plan Summary
 
-**Last Updated:** 2026-08-29
+**Last Updated:** 2026-12-13
+
+> **Supersession note.** This summary predates the frontend replan. The operative
+> architecture is [REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md)
+> (React `apps/manage`/`apps/raceday` + Astro `apps/web`), and the operative phase
+> sequence and progress live in
+> [MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md): **Phase 1
+> complete, Phase 2 (Backend API) in progress.** Where this document disagrees
+> (5-phase timeline, single React SPA, "CORS deleted"), the replan wins.
 
 ## Overview
 
@@ -292,12 +300,12 @@ A: Rollback to previous Docker image and database backup. Fix issues, redeploy.
 
 ## Next Actions
 
-1. ✅ Review this plan and other documents
+1. ✅ Review this plan, the replanned architecture, and the v2 checklist
 2. ⬜ Decide on timeline commitment (part-time vs full-time)
-3. ⬜ Create `modernization` branch
+3. ✅ `modernization` branch created; integration-by-PR rule in force
 4. ⬜ Set up GitHub project board
-5. ⬜ Begin Phase 1: Django upgrade
-6. ⬜ Track progress using checklist
+5. ✅ Phase 1 complete; **Phase 2 (Backend API) in progress** — see checklist v2
+6. ⬜ Track progress using [MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md)
 
 ---
 

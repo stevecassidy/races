@@ -14,17 +14,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from django.test import TestCase
-from django.urls import reverse
-from django.contrib.auth.models import User
-from django_webtest import WebTest
-from webtest import Upload
 import datetime
-import csv
-import tempfile
-import random
 
-from races.apps.cabici.models import Club, Rider, Membership
+from django.contrib.auth.models import User
+from django.test import TestCase
+
+from races.apps.cabici.models import Club, Membership, Rider
 
 TESTFILE = "races/apps/cabici/tests/worldtour-riders-justgo.xlsx"
 
@@ -144,6 +139,7 @@ class MembershipCategoryTests(TestCase):
     def make_sheet(self, rows):
         """Build a JustGo style spreadsheet in memory, return its bytes"""
         import io
+
         import openpyxl
 
         headers = [
