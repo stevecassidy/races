@@ -19,14 +19,13 @@ import json
 import logging
 
 import pyexcel
-
 from django.contrib.auth.models import User
 from django.core.validators import validate_comma_separated_integer_list
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.text import slugify
-from django.utils import timezone
 
 from races.apps.cabici.geoposition import GeopositionField
 
@@ -71,6 +70,9 @@ class Club(models.Model):
             # racing entitlement covers both racing categories
             "racemembers": Membership.objects.filter(
                 rider__club__exact=self, date__gte=today, category__in=RACING_CATEGORIES
+            ).count(),
+            "clubmembers": Membership.objects.filter(
+                rider__club__exact=self, date__gte=today, category=MEMBERSHIP_CATEGORY_CLUB
             ).count(),
             "ridemembers": Membership.objects.filter(
                 rider__club__exact=self, date__gte=today, category=MEMBERSHIP_CATEGORY_RIDE
@@ -239,7 +241,15 @@ class RiderManager(models.Manager):
             rows = pyexcel.get_records(file_type="xlsx", file_content=content)
         if not rows:
             raise ValueError("The uploaded spreadsheet is empty")
-        missing = [name for name in fields.values() if name not in rows[0]]
+        # Older JustGo exports do not include every profile field. The
+        # membership and identity columns are required, while profile fields
+        # such as postcode may be absent from otherwise valid exports.
+        required_fields = [
+            fields[key]
+            for key in fields
+            if key not in {"postcode", "dob"}
+        ]
+        missing = [name for name in required_fields if name not in rows[0]]
         if missing:
             raise ValueError("Uploaded spreadsheet is missing the column(s): %s" % ", ".join(missing))
 
@@ -270,18 +280,28 @@ class RiderManager(models.Manager):
             if is_new:
                 username = self.make_username(str(row[fields["firstname"]]), str(row[fields["surname"]]), licence)
                 user, _ = User.objects.get_or_create(username=username)
-            user.first_name = str(row[fields["firstname"]] or "")
-            user.last_name = str(row[fields["surname"]] or "")
+            # Preserve the account's established display name when matching
+            # an existing user (the export may use all-uppercase surnames).
+            if is_new:
+                user.first_name = str(row[fields["firstname"]] or "")
+                user.last_name = str(row[fields["surname"]] or "")
             user.email = email
             user.save()
             rider, rider_created = self.get_or_create(user=user, defaults={"licenceno": licence})
             changes = []
             primary = find_club(row[fields["primary_club"]])
             for attr, key in (("licenceno", "licence"), ("postcode", "postcode")):
-                value = licence if key == "licence" else str(row[fields[key]] or "")
+                raw_value = row.get(fields[key], "")
+                value = licence if key == "licence" else str(raw_value or "")
                 if value and getattr(rider, attr) != value:
                     setattr(rider, attr, value)
                     changes.append(attr)
+            raw_dob = row.get(fields["dob"])
+            if raw_dob:
+                dob = raw_dob.date() if isinstance(raw_dob, datetime.datetime) else raw_dob
+                if rider.dob != dob:
+                    rider.dob = dob
+                    changes.append("dob")
             gender = str(row[fields["gender"]] or "")[:1].upper()
             if gender in ("M", "F") and rider.gender != gender:
                 rider.gender = gender
@@ -324,12 +344,13 @@ class RiderManager(models.Manager):
                 add_on.save()
             Membership.objects.filter(rider=rider, date__year=getattr(expiry, "year", today.year)).exclude(club_id__in=member_clubs).delete()
             if is_new or rider_created:
-                added.append(rider)
+                added.append(user)
             else:
                 updated.append({"user": user, "changes": changes})
 
-        revoked = list(self.filter(club=club, membership__date__gte=today).exclude(pk__in=active).distinct())
-        Membership.objects.filter(club=club, rider__in=revoked, date__gte=today).delete()
+        revoked_riders = list(self.filter(club=club, membership__date__gte=today).exclude(pk__in=active).distinct())
+        Membership.objects.filter(club=club, rider__in=revoked_riders, date__gte=today).delete()
+        revoked = [rider.user for rider in revoked_riders]
         logging.getLogger("races").info("JustGo import for %s: %d added, %d updated, %d revoked", club, len(added), len(updated), len(revoked))
         return {"added": added, "updated": updated, "revoked": revoked}
 

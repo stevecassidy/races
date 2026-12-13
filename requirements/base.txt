@@ -12,6 +12,7 @@ openpyxl
 pyexcel
 pyexcel-io
 pyexcel-xls
+pyexcel-xlsx
 
 django-allauth==65.19.4
 django-anymail[mailersend]==15.1

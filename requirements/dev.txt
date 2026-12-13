@@ -3,6 +3,9 @@
 # Local development server / static serving
 whitenoise==6.12.0
 
+# testing
+django-webtest==1.9.15
+
 # Debug toolbar, wired up in races/settings/development.py only
 django-debug-toolbar==6.3.0
 
