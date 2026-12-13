@@ -71,20 +71,20 @@ class UserModelTests(TestCase):
         self.assertEqual(user.rider.gender, 'M')
 
     def test_rider_classification(self):
-        """We can work out the classification of a rider from their DOB"""
+        """We can work out the classification of a rider from their year of birth"""
 
         rider = Rider.objects.get(id=2930)
 
         thisyear = datetime.date.today().year
 
         # try some different ages
-        rider.dob = datetime.date(thisyear-48, 1, 1)
+        rider.year_of_birth = thisyear-48
         self.assertEqual("M4", rider.classification)
 
-        rider.dob = datetime.date(thisyear-54, 1, 1)
+        rider.year_of_birth = thisyear-54
         self.assertEqual("M5", rider.classification)
 
-        rider.dob = datetime.date(thisyear-23, 1, 1)
+        rider.year_of_birth = thisyear-23
         self.assertEqual("Elite Men", rider.classification)
 
         # females are a bit different
@@ -92,20 +92,20 @@ class UserModelTests(TestCase):
         rider.save()
 
         # try some different ages
-        rider.dob = datetime.date(thisyear-48, 1, 1)
+        rider.year_of_birth = thisyear-48
         self.assertEqual("W4", rider.classification)
 
-        rider.dob = datetime.date(thisyear-54, 1, 1)
+        rider.year_of_birth = thisyear-54
         self.assertEqual("W5", rider.classification)
 
-        rider.dob = datetime.date(thisyear-23, 1, 1)
+        rider.year_of_birth = thisyear-23
         self.assertEqual("Elite Women", rider.classification)
         # U23 is not for women
-        rider.dob = datetime.date(thisyear-22, 1, 1)
+        rider.year_of_birth = thisyear-22
         self.assertEqual("Elite Women", rider.classification)
 
         # kiddies
-        rider.dob = datetime.date(thisyear-12, 1, 1)
+        rider.year_of_birth = thisyear-12
         self.assertEqual("U13 Girls", rider.classification)
 
     def test_member_category(self):

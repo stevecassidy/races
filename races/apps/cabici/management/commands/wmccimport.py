@@ -250,18 +250,13 @@ def import_users(csvdir, waratahs):
 
                 club = Club.objects.closest(row['club'])
                 user.rider.club = club
-                user.rider.streetaddress = row['streetaddress1']
-                user.rider.suburb = row['suburbtown']
                 if len(row['postcode']) == 4:
                     user.rider.postcode = row['postcode']
-                user.rider.phone = row['phone']
-                user.rider.emergencyname = row['emergencyname']
-                user.rider.emergencyphone = row['emergencyphone']
-                user.rider.emergencyrelationship = row['emergencyrelationship'][:19]
 
+                # data minimisation: only the year of birth is retained
                 try:
-                    user.rider.dob = datetime.date(day=int(row['dobdd']), month=int(row['dobmm']), year=int(row['dobyyyy']))
-                except:
+                    user.rider.year_of_birth = int(row['dobyyyy'])
+                except (ValueError, KeyError):
                     pass
 
                 user.rider.save()

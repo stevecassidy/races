@@ -428,7 +428,7 @@ class RiderSerializer(serializers.HyperlinkedModelSerializer):
                   'member_category',
                   'member_date',
                   'grades',
-                  'gender', 'emergencyphone', 'emergencyname', 'updated' )
+                  'gender', 'updated' )
 
 
 class RiderList(generics.ListCreateAPIView):
@@ -666,17 +666,16 @@ class RaceResultList(generics.ListCreateAPIView):
                         ClubGrade(rider=rider, club=race.club, grade=record['grade']).save()
 
                 if 'dob' in record:
-                    # validate date format
+                    # validate date format; data minimisation: only the year is kept
                     try:
                         dob = datetime.date.fromisoformat(record['dob'])
-                        rider.dob = dob
+                        rider.year_of_birth = dob.year
                     except ValueError:
                         messages.append("Bad DOB date format (%s) ignored" % record['dob'])
 
                 if 'gender' in record and record['gender'] in ['M', 'F']:
                     rider.gender = record['gender']
-                if 'phone' in record:
-                    rider.phone = record['phone']
+                # 'phone' in record is accepted but ignored (data minimisation)
 
                 rider.save()
                 # now remember the id of this rider for the results entry later

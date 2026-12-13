@@ -71,12 +71,10 @@ Rider - {{user.first_name}} {{user.last_name}}
 
     <table class=table>
         <tr><th>AusCycling Licence</th><td>AC{{user.rider.licenceno}}</td></tr>
-        <tr><th>Address</th><td>{{user.rider.streetaddress}}, {{user.rider.suburb}}, {{user.rider.state}}, {{user.rider.postcode}}</td></tr>
-        <tr><th>Phone</th><td>{{user.rider.phone}}</td></tr>
+        <tr><th>Postcode</th><td>{{user.rider.postcode}}</td></tr>
         <tr><th>Email</th><td><a href="mailto:{{user.email}}">{{user.email}}</a></td></tr>
-        <tr><th>DOB</th><td>{{user.rider.dob}}</td></tr>
+        <tr><th>Year of Birth</th><td>{{user.rider.year_of_birth}}</td></tr>
         <tr><th>Gender</th><td>{{user.rider.gender}}</td></tr>
-        <tr><th>Emergency Contact</th><td>{{user.rider.emergencyname}} ({{user.rider.emergencyphone}})</td></tr>
         {% if user.rider.commissaire != "0" and user.rider.commissaire != '' %}
         <tr><th>Commissaire</th><td>{{user.rider.commissaire}} ({{user.rider.commissaire_valid}})</td></tr>
         {% endif %}
