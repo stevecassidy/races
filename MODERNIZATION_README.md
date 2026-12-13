@@ -314,11 +314,14 @@ git push -u origin HEAD
 
 ### Code Quality
 
+The gates are **mandatory before every commit/PR** — do not rely on the pre-commit
+hooks (they interfere with committing via VSCode); run them explicitly:
+
 ```bash
-# Before committing
-black .                    # Format code
-ruff check --fix .        # Lint and fix
-python bin/develop.py test  # Run tests
+ruff check --fix .          # Lint and autofix (includes import sorting)
+black .                     # Format code (run after ruff)
+mypy races                  # Type check
+python bin/runtests.py      # Tests
 ```
 
 ### Commit Messages
