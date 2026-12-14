@@ -22,7 +22,7 @@
     <thead>
         <tr><th>Name</th><th>Grade</th>
             {% if request.user.rider.club == club and request.user.rider.official %}
-            <th>NSW State Grade</th><th>Phone</th><th>Email</th><th>Membership</th><th>Date</th>
+            <th>NSW State Grade</th><th>Email</th><th>Membership</th><th>Date</th>
             {% endif %}
         </tr>
     </thead>
@@ -33,7 +33,6 @@
           <td>{% clubgrade club=club rider=rider %}</td>
           {% if request.user.rider.club == club and request.user.rider.official %}
           <td>{% clubgrade club='CNSW' rider=rider %}</td>
-          <td>{{rider.phone}}</td>
           <td>{{rider.user.email}}</td>
           <td>{{rider.member_category.title}} {%if rider.member_add_on %}(Add On){% endif %}</td>
           <td>{{rider.member_date}}</td>
@@ -50,7 +49,7 @@
     <thead>
         <tr><th>Name</th><th>Grade</th>
             {% if request.user.rider.club == club and request.user.rider.official %}
-            <th>NSW State Grade</th><th>Phone</th><th>Email</th><th>Membership</th><th>Date</th>
+            <th>NSW State Grade</th><th>Email</th><th>Membership</th><th>Date</th>
             {% endif %}
         </tr>
     </thead>
@@ -62,7 +61,6 @@
           {% if request.user.rider.club == club and request.user.rider.official %}
           <td>{% clubgrade club='CNSW' rider=rider %}
           </td>
-          <td>{{rider.phone}}</td>
           <td>{{rider.user.email}}</td>
           <td>{{rider.member_category}}</td>
           <td>{{rider.member_date}}</td>

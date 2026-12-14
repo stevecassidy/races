@@ -552,6 +552,13 @@ class APITests(APITestCase):
         self.assertIn('count', data)
         self.assertEqual(200, len(data['results']))
 
+        # data minimisation: no PII fields in rider records
+        for record in data['results']:
+            self.assertNotIn('emergencyphone', record)
+            self.assertNotIn('emergencyname', record)
+            self.assertNotIn('phone', record)
+            self.assertNotIn('dob', record)
+
         # should be able to request the next page via the link in data['next']
 
         response = self.client.get(data['next'])
@@ -742,8 +749,9 @@ class APITests(APITestCase):
         caleb = Rider.objects.get(user__last_name__exact="Ewan")
         refcaleb = payload['riders'][0]
         self.assertEqual(caleb.user.email, refcaleb['email'])
-        self.assertEqual(caleb.phone, refcaleb['phone'])
-        self.assertEqual(caleb.dob.year, 1997)
+        # dob is minimised to just the year; phone is accepted but not stored
+        self.assertEqual(caleb.year_of_birth, 1997)
+        self.assertFalse(hasattr(caleb, 'phone'))
         self.assertEqual(caleb.gender, refcaleb['gender'])
 
         # membership

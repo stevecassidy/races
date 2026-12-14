@@ -119,8 +119,7 @@ class RiderUpdateForm(forms.ModelForm):
 
     class Meta:
         model = Rider
-        fields =  ['first_name', 'last_name', 'email', 'gender', 'streetaddress', 'suburb', 'state', 'postcode',
-                    'dob', 'phone', 'emergencyname', 'emergencyphone', 'emergencyrelationship']
+        fields =  ['first_name', 'last_name', 'email', 'gender', 'postcode']
 
     first_name = forms.CharField(label="First Name")
     last_name = forms.CharField(label="Family Name")
@@ -132,8 +131,7 @@ class RiderUpdateFormOfficial(forms.ModelForm):
 
     class Meta:
         model = Rider
-        fields =  ['first_name', 'last_name', 'email', 'gender', 'streetaddress', 'suburb', 'state', 'postcode',
-                    'dob', 'phone', 'emergencyname', 'emergencyphone', 'emergencyrelationship',
+        fields =  ['first_name', 'last_name', 'email', 'gender', 'postcode',
                     'club', 'dutyofficer', 'dutyhelper', 'licenceno',
                     #'grade',
                     'commissaire', 'commissaire_valid', 'official']

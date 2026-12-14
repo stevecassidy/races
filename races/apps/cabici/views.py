@@ -186,7 +186,7 @@ def club_riders_csv_view(request, slug):
     members = club.rider_set.filter(membership__date__gte=today).distinct().order_by('user__last_name')
 
     writer = csv.writer(response)
-    writer.writerow(['Name', 'Grade', 'State Grade', 'Phone', 'Email', 'Membership', 'Date'])
+    writer.writerow(['Name', 'Grade', 'State Grade', 'Email', 'Membership', 'Date'])
     for member in members:
         grade = member.clubgrade_set.filter(club__exact=club)
         if grade.count() == 0:
@@ -203,7 +203,6 @@ def club_riders_csv_view(request, slug):
         row = [str(member),
                grade,
                stategrade,
-               member.phone,
                member.user.email,
                member.member_category,
                member.member_date,

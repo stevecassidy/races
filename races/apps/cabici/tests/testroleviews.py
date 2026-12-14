@@ -184,7 +184,7 @@ class RoleViewTests(WebTest):
         self.assertEqual(200, response.status_code)
         # should see some edit fields
         self.assertContains(response, 'first_name')
-        self.assertContains(response, 'dob')
+        self.assertContains(response, 'postcode')
         # but not others
         self.assertNotContains(response, 'dutyofficer')
         self.assertNotContains(response, 'licenseno')
@@ -195,7 +195,7 @@ class RoleViewTests(WebTest):
         self.assertEqual(200, response.status_code)
         # should see some edit fields
         self.assertContains(response, 'first_name')
-        self.assertContains(response, 'dob')
+        self.assertContains(response, 'postcode')
         # and also others
         self.assertContains(response, 'dutyofficer')
         self.assertContains(response, 'licenceno')

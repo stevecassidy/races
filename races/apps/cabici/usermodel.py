@@ -51,16 +51,6 @@ def save_rider(backend, user, response, *args, **kwargs):
         rider.save()
 
 
-STATE_CHOICES = (('ACT', 'Australian Capital Territory'),
-                 ('NSW', 'New South Wales'),
-                 ('NT', 'Northern Territory'),
-                 ('QLD', 'Queensland'),
-                 ('SA', 'South Australia'),
-                 ('TAS', 'Tasmania'),
-                 ('VIC', 'Victoria'),
-                 ('WA', 'Western Australia'))
-
-
 def parse_img_members(fd):
     """Parse the membership list downloaded from IMG Sports
     which is an HTML table with one row per member.
@@ -95,17 +85,11 @@ def parse_img_members(fd):
 
 
 IMG_MAP = {
-    'Address1': ('rider', 'streetaddress'),
-    'DOB': ('rider', 'dob'),
     'Email Address': ('user', 'email'),
-    'Emergency Contact Number': ('rider', 'emergencyphone'),
-    'Emergency Contact Person': ('rider', 'emergencyname'),
     'First Name': ('user', 'first_name'),
     'Last Name': ('user', 'last_name'),
     'Member Number': ('rider', 'licenceno'),
     'Postcode': ('rider', 'postcode'),
-    'State': ('rider', 'state'),
-    'Suburb': ('rider', 'suburb'),
     'Commissaire Level (e.g. 2 Road Track MTB)': ('rider', 'commissaire'),
     'Commissaire Accreditation Expiry Date': ('rider', 'commissaire_valid'),
 }
@@ -156,7 +140,6 @@ class RiderManager(models.Manager):
             'firstname': 'Firstname',
             'licence': 'MID',
             'email': 'Email Address',
-            'phone': 'Contact Number',
             'postcode': 'Postcode',
             'gender': 'Gender',
             'dob': 'DOB',
@@ -301,13 +284,12 @@ class RiderManager(models.Manager):
                     user_changes.append('Gender')
 
             if fields['dob'] in row and row[fields['dob']] != '':
-                try:
-                    dob = row[fields['dob']]
-                    if dob != user.rider.dob:
-                        user.rider.dob = dob
-                        user_changes.append('DOB')
-                except ValueError:
-                    pass
+                # data minimisation: only the year of birth is retained
+                dob = row[fields['dob']]
+                year = getattr(dob, 'year', None)
+                if year and user.rider.year_of_birth != year:
+                    user.rider.year_of_birth = year
+                    user_changes.append('DOB')
 
             if fields['postcode'] in row and row[fields['postcode']] != '':
                 postcode = row[fields['postcode']]
@@ -445,20 +427,12 @@ class Rider(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     licenceno = models.CharField("Licence Number", max_length=20, blank=True, default='')
     gender = models.CharField("Gender", max_length=2, choices=GENDER_CHOICES, blank=True, default='M')
-    dob = models.DateField("Date of Birth", default=datetime.date(1970, 1, 1), blank=True)
-    streetaddress = models.CharField("Address", max_length=100, default='', blank=True)
-    suburb = models.CharField("Suburb", max_length=100, default='', blank=True)
-    state = models.CharField("State", choices=STATE_CHOICES, max_length=10, default='NSW', blank=True)
+    year_of_birth = models.PositiveIntegerField("Year of Birth", null=True, blank=True)
     postcode = models.CharField("Postcode", max_length=4, default='', blank=True)
-    phone = models.CharField("Phone", max_length=50, default='', blank=True)
 
     commissaire = models.CharField("Commissaire Level", max_length=10, default='0', blank=True,
                                    help_text="0 if not a Commissaire, otherwise eg. 1, RT")
     commissaire_valid = models.DateField("Commissaire Valid To", null=True, blank=True)
-
-    emergencyname = models.CharField("Emergency Contact Name", max_length=100, default='', blank=True)
-    emergencyphone = models.CharField("Emergency Contact Phone", max_length=50, default='', blank=True)
-    emergencyrelationship = models.CharField("Emergency Contact Relationship", max_length=20, default='', blank=True)
 
     official = models.BooleanField("Club Official", default=False,
                                    help_text="Officials can view and edit member details, schedule races, upload results")
@@ -538,7 +512,9 @@ class Rider(models.Model):
                    ("M10", 81),
                    ("M11", 110))
 
-        age = datetime.datetime.now().year - self.dob.year
+        if self.year_of_birth is None:
+            return ''
+        age = datetime.datetime.now().year - self.year_of_birth
 
         for cat, cutoff in classes:
             if age < cutoff:
