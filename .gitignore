@@ -5,14 +5,17 @@ imgsample.xls
 __pycache__
 .idea/
 
-.coverage
-htmlcov/
-.venv/
-races/staticfiles/
-*.sqlite3
-.env.dev
-races_development.*
-.pgpass
-nginx.conf
-
 .pi/
+
+# Deployment artifacts
+.terraform/
+terraform.tfstate
+terraform.tfstate.*.backup
+terraform.tfvars
+*.tfplan
+deploy/ansible/inventory.ini
+deploy/ansible/group_vars/all.yml.vault
+deploy/terraform/backend.tf
+
+.venv
+.venv-master/

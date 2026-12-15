@@ -182,18 +182,17 @@ def upload_results(payload: dict[str, Any]) -> ResultUpload:
                     ClubGrade(rider=rider, club=race.club, grade=record["grade"]).save()
 
             if "dob" in record:
-                # validate date format
+                # validate date format; data minimisation: only the year is kept
                 try:
                     dob = datetime.date.fromisoformat(record["dob"])
                     # 1970-01-01 was the old "no date of birth" sentinel
-                    rider.dob = None if dob == datetime.date(1970, 1, 1) else dob
+                    rider.year_of_birth = None if dob == datetime.date(1970, 1, 1) else dob.year
                 except ValueError:
                     errors.append("Bad DOB date format (%s) ignored" % record["dob"])
 
             if "gender" in record and record["gender"] in ["M", "F"]:
                 rider.gender = record["gender"]
-            if "phone" in record:
-                rider.phone = record["phone"]
+            # "phone" in record is accepted but ignored (data minimisation)
 
             rider.save()
             # now remember the id of this rider for the results entry later

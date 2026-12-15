@@ -40,7 +40,7 @@ class Club(models.Model):
     manage_results = models.BooleanField(default=False)
 
     def __str__(self):
-        return self.slug
+        return f"{self.slug} - {self.name}"
 
     class Meta:
         ordering = ["name"]
@@ -198,17 +198,6 @@ class Race(models.Model):
 # two modules; a single module removes them.
 # ---------------------------------------------------------------------------
 
-STATE_CHOICES = (
-    ("ACT", "Australian Capital Territory"),
-    ("NSW", "New South Wales"),
-    ("NT", "Northern Territory"),
-    ("QLD", "Queensland"),
-    ("SA", "South Australia"),
-    ("TAS", "Tasmania"),
-    ("VIC", "Victoria"),
-    ("WA", "Western Australia"),
-)
-
 
 class RiderManager(models.Manager):
     """Manager for riders."""
@@ -297,11 +286,13 @@ class RiderManager(models.Manager):
                 if value and getattr(rider, attr) != value:
                     setattr(rider, attr, value)
                     changes.append(attr)
+            # data minimisation: only the year of birth is retained
             raw_dob = row.get(fields["dob"])
             if raw_dob:
                 dob = raw_dob.date() if isinstance(raw_dob, datetime.datetime) else raw_dob
-                if rider.dob != dob:
-                    rider.dob = dob
+                year = getattr(dob, "year", None)
+                if year and rider.year_of_birth != year:
+                    rider.year_of_birth = year
                     changes.append("dob")
             gender = str(row[fields["gender"]] or "")[:1].upper()
             if gender in ("M", "F") and rider.gender != gender:
@@ -389,12 +380,8 @@ class Rider(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     licenceno = models.CharField("Licence Number", max_length=20, blank=True, default="")
     gender = models.CharField("Gender", max_length=2, choices=GENDER_CHOICES, blank=True, default="M")
-    dob = models.DateField("Date of Birth", null=True, blank=True)
-    streetaddress = models.CharField("Address", max_length=100, default="", blank=True)
-    suburb = models.CharField("Suburb", max_length=100, default="", blank=True)
-    state = models.CharField("State", choices=STATE_CHOICES, max_length=10, default="NSW", blank=True)
+    year_of_birth = models.PositiveIntegerField("Year of Birth", null=True, blank=True)
     postcode = models.CharField("Postcode", max_length=4, default="", blank=True)
-    phone = models.CharField("Phone", max_length=50, default="", blank=True)
 
     commissaire = models.CharField(
         "Commissaire Level",
@@ -404,10 +391,6 @@ class Rider(models.Model):
         help_text="Empty if not a Commissaire, otherwise the level/qualifications, eg. 1, RT",
     )
     commissaire_valid = models.DateField("Commissaire Valid To", null=True, blank=True)
-
-    emergencyname = models.CharField("Emergency Contact Name", max_length=100, default="", blank=True)
-    emergencyphone = models.CharField("Emergency Contact Phone", max_length=50, default="", blank=True)
-    emergencyrelationship = models.CharField("Emergency Contact Relationship", max_length=20, default="", blank=True)
 
     official = models.BooleanField(
         "Club Official",

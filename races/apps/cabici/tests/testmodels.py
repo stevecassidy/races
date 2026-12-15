@@ -34,8 +34,9 @@ class ModelTests(TestCase):
         slug = "TEST"
         club = Club(name=name, website=website, slug=slug)
 
-        # string version of club is the slug
-        self.assertEqual(str(club), slug)
+        # string version of club contains the slug and the name
+        self.assertIn(slug, str(club))
+        self.assertIn(name, str(club))
 
     def test_race(self):
         """Test creation of race and some methods"""

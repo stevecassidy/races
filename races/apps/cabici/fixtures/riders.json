@@ -2,7 +2,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ESP19800425",
+        "licenceno": "19800425",
         "official": false,
         "user": 2531,
         "gender": "M",
@@ -14,7 +14,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "ESP19790512",
+        "licenceno": "19790512",
         "official": false,
         "user": 2532,
         "gender": "M",
@@ -26,7 +26,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "COL19900204",
+        "licenceno": "19900204",
         "official": false,
         "user": 2533,
         "gender": "M",
@@ -38,7 +38,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "NOR19870705",
+        "licenceno": "19870705",
         "official": false,
         "user": 2534,
         "gender": "M",
@@ -50,7 +50,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "ITA19900703",
+        "licenceno": "19900703",
         "official": false,
         "user": 2535,
         "gender": "M",
@@ -62,7 +62,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "GBR19850520",
+        "licenceno": "19850520",
         "official": false,
         "user": 2536,
         "gender": "M",
@@ -74,7 +74,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "ESP19821206",
+        "licenceno": "19821206",
         "official": false,
         "user": 2537,
         "gender": "M",
@@ -86,7 +86,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "BEL19850517",
+        "licenceno": "19850517",
         "official": false,
         "user": 2538,
         "gender": "M",
@@ -98,7 +98,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "POR19861005",
+        "licenceno": "19861005",
         "official": false,
         "user": 2539,
         "gender": "M",
@@ -110,7 +110,7 @@
 {
     "fields": {
         "club": 70,
-        "licenceno": "FRA19900529",
+        "licenceno": "19900529",
         "official": false,
         "user": 2540,
         "gender": "M",
@@ -122,7 +122,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "AUS19850130",
+        "licenceno": "19850130",
         "official": false,
         "user": 2541,
         "gender": "M",
@@ -134,7 +134,7 @@
 {
     "fields": {
         "club": 71,
-        "licenceno": "GER19890107",
+        "licenceno": "19890107",
         "official": false,
         "user": 2542,
         "gender": "M",
@@ -146,7 +146,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "COL19870126",
+        "licenceno": "19870126",
         "official": false,
         "user": 2543,
         "gender": "M",
@@ -158,7 +158,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "GBR19860525",
+        "licenceno": "19860525",
         "official": false,
         "user": 2544,
         "gender": "M",
@@ -170,7 +170,7 @@
 {
     "fields": {
         "club": 71,
-        "licenceno": "NED19901111",
+        "licenceno": "19901111",
         "official": false,
         "user": 2545,
         "gender": "M",
@@ -182,7 +182,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "SLO19860623",
+        "licenceno": "19860623",
         "official": false,
         "user": 2546,
         "gender": "M",
@@ -194,7 +194,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "SVK19900126",
+        "licenceno": "19900126",
         "official": false,
         "user": 2547,
         "gender": "M",
@@ -206,7 +206,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "ITA19821130",
+        "licenceno": "19821130",
         "official": false,
         "user": 2548,
         "gender": "M",
@@ -218,7 +218,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "ITA19841114",
+        "licenceno": "19841114",
         "official": false,
         "user": 2549,
         "gender": "M",
@@ -230,7 +230,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "AUS19900926",
+        "licenceno": "19900926",
         "official": false,
         "user": 2550,
         "gender": "M",
@@ -242,7 +242,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "ESP19810905",
+        "licenceno": "19810905",
         "official": false,
         "user": 2551,
         "gender": "M",
@@ -254,7 +254,7 @@
 {
     "fields": {
         "club": 75,
-        "licenceno": "NED19861126",
+        "licenceno": "19861126",
         "official": false,
         "user": 2552,
         "gender": "M",
@@ -266,7 +266,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "FRA19901109",
+        "licenceno": "19901109",
         "official": false,
         "user": 2553,
         "gender": "M",
@@ -278,7 +278,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "GER19820716",
+        "licenceno": "19820716",
         "official": false,
         "user": 2554,
         "gender": "M",
@@ -290,7 +290,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "BEL19910510",
+        "licenceno": "19910510",
         "official": false,
         "user": 2555,
         "gender": "M",
@@ -302,7 +302,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "POL19900602",
+        "licenceno": "19900602",
         "official": false,
         "user": 2556,
         "gender": "M",
@@ -314,7 +314,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "RUS19890915",
+        "licenceno": "19890915",
         "official": false,
         "user": 2557,
         "gender": "M",
@@ -326,7 +326,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "FRA19920611",
+        "licenceno": "19920611",
         "official": false,
         "user": 2558,
         "gender": "M",
@@ -338,7 +338,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "BEL19820705",
+        "licenceno": "19820705",
         "official": false,
         "user": 2559,
         "gender": "M",
@@ -350,7 +350,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ESP19890204",
+        "licenceno": "19890204",
         "official": false,
         "user": 2560,
         "gender": "M",
@@ -362,7 +362,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "CZE19851211",
+        "licenceno": "19851211",
         "official": false,
         "user": 2561,
         "gender": "M",
@@ -374,7 +374,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "COL19871210",
+        "licenceno": "19871210",
         "official": false,
         "user": 2562,
         "gender": "M",
@@ -386,7 +386,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "POL19890912",
+        "licenceno": "19890912",
         "official": false,
         "user": 2563,
         "gender": "M",
@@ -398,7 +398,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "ESP19891213",
+        "licenceno": "19891213",
         "official": false,
         "user": 2564,
         "gender": "M",
@@ -410,7 +410,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "GBR19920807",
+        "licenceno": "19920807",
         "official": false,
         "user": 2565,
         "gender": "M",
@@ -422,7 +422,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "NED19840518",
+        "licenceno": "19840518",
         "official": false,
         "user": 2566,
         "gender": "M",
@@ -434,7 +434,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "AUS19900528",
+        "licenceno": "19900528",
         "official": false,
         "user": 2567,
         "gender": "M",
@@ -446,7 +446,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "COL19900117",
+        "licenceno": "19900117",
         "official": false,
         "user": 2568,
         "gender": "M",
@@ -458,7 +458,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "FRA19880524",
+        "licenceno": "19880524",
         "official": false,
         "user": 2569,
         "gender": "M",
@@ -470,7 +470,7 @@
 {
     "fields": {
         "club": 77,
-        "licenceno": "NED19860531",
+        "licenceno": "19860531",
         "official": false,
         "user": 2570,
         "gender": "M",
@@ -482,7 +482,7 @@
 {
     "fields": {
         "club": 77,
-        "licenceno": "NED19910325",
+        "licenceno": "19910325",
         "official": false,
         "user": 2571,
         "gender": "M",
@@ -494,7 +494,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "BEL19860826",
+        "licenceno": "19860826",
         "official": false,
         "user": 2572,
         "gender": "M",
@@ -506,7 +506,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "ESP19840526",
+        "licenceno": "19840526",
         "official": false,
         "user": 2573,
         "gender": "M",
@@ -518,7 +518,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "NED19851230",
+        "licenceno": "19851230",
         "official": false,
         "user": 2574,
         "gender": "M",
@@ -530,7 +530,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "CAN19801209",
+        "licenceno": "19801209",
         "official": false,
         "user": 2575,
         "gender": "M",
@@ -542,7 +542,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "BEL19940311",
+        "licenceno": "19940311",
         "official": false,
         "user": 2576,
         "gender": "M",
@@ -554,7 +554,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "ITA19890715",
+        "licenceno": "19890715",
         "official": false,
         "user": 2577,
         "gender": "M",
@@ -566,7 +566,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "CRC19860829",
+        "licenceno": "19860829",
         "official": false,
         "user": 2578,
         "gender": "M",
@@ -578,7 +578,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "IRL19860820",
+        "licenceno": "19860820",
         "official": false,
         "user": 2579,
         "gender": "M",
@@ -590,7 +590,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "BEL19850702",
+        "licenceno": "19850702",
         "official": false,
         "user": 2580,
         "gender": "M",
@@ -602,7 +602,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ESP19860320",
+        "licenceno": "19860320",
         "official": false,
         "user": 2581,
         "gender": "M",
@@ -614,7 +614,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "ITA19770117",
+        "licenceno": "19770117",
         "official": false,
         "user": 2582,
         "gender": "M",
@@ -626,7 +626,7 @@
 {
     "fields": {
         "club": 77,
-        "licenceno": "NED19870607",
+        "licenceno": "19870607",
         "official": false,
         "user": 2583,
         "gender": "M",
@@ -638,7 +638,7 @@
 {
     "fields": {
         "club": 75,
-        "licenceno": "ITA19890130",
+        "licenceno": "19890130",
         "official": false,
         "user": 2584,
         "gender": "M",
@@ -650,7 +650,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "AUS19770214",
+        "licenceno": "19770214",
         "official": false,
         "user": 2585,
         "gender": "M",
@@ -662,7 +662,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "SUI19861209",
+        "licenceno": "19861209",
         "official": false,
         "user": 2586,
         "gender": "M",
@@ -674,7 +674,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "BEL19860608",
+        "licenceno": "19860608",
         "official": false,
         "user": 2587,
         "gender": "M",
@@ -686,7 +686,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "CZE19871115",
+        "licenceno": "19871115",
         "official": false,
         "user": 2588,
         "gender": "M",
@@ -698,7 +698,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "CZE19860506",
+        "licenceno": "19860506",
         "official": false,
         "user": 2589,
         "gender": "M",
@@ -710,7 +710,7 @@
 {
     "fields": {
         "club": 75,
-        "licenceno": "ITA19900329",
+        "licenceno": "19900329",
         "official": false,
         "user": 2590,
         "gender": "M",
@@ -722,7 +722,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "DEN19850322",
+        "licenceno": "19850322",
         "official": false,
         "user": 2591,
         "gender": "M",
@@ -734,7 +734,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "SUI19801220",
+        "licenceno": "19801220",
         "official": false,
         "user": 2592,
         "gender": "M",
@@ -746,7 +746,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "ITA19931029",
+        "licenceno": "19931029",
         "official": false,
         "user": 2593,
         "gender": "M",
@@ -758,7 +758,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "BEL19860214",
+        "licenceno": "19860214",
         "official": false,
         "user": 2594,
         "gender": "M",
@@ -770,7 +770,7 @@
 {
     "fields": {
         "club": 75,
-        "licenceno": "SUI19810318",
+        "licenceno": "19810318",
         "official": false,
         "user": 2595,
         "gender": "M",
@@ -782,7 +782,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "SUI19780923",
+        "licenceno": "19780923",
         "official": false,
         "user": 2596,
         "gender": "M",
@@ -794,7 +794,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "ITA19871012",
+        "licenceno": "19871012",
         "official": false,
         "user": 2597,
         "gender": "M",
@@ -806,7 +806,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "USA19881123",
+        "licenceno": "19881123",
         "official": false,
         "user": 2598,
         "gender": "M",
@@ -818,7 +818,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "ITA19890327",
+        "licenceno": "19890327",
         "official": false,
         "user": 2599,
         "gender": "M",
@@ -830,7 +830,7 @@
 {
     "fields": {
         "club": 77,
-        "licenceno": "BEL19880728",
+        "licenceno": "19880728",
         "official": false,
         "user": 2600,
         "gender": "M",
@@ -842,7 +842,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ESP19910301",
+        "licenceno": "19910301",
         "official": false,
         "user": 2601,
         "gender": "M",
@@ -854,7 +854,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "ITA19890802",
+        "licenceno": "19890802",
         "official": false,
         "user": 2602,
         "gender": "M",
@@ -866,7 +866,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "LTU19880130",
+        "licenceno": "19880130",
         "official": false,
         "user": 2603,
         "gender": "M",
@@ -878,7 +878,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "NED19890701",
+        "licenceno": "19890701",
         "official": false,
         "user": 2604,
         "gender": "M",
@@ -890,7 +890,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "FRA19880601",
+        "licenceno": "19880601",
         "official": false,
         "user": 2605,
         "gender": "M",
@@ -902,7 +902,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "RSA19841206",
+        "licenceno": "19841206",
         "official": false,
         "user": 2606,
         "gender": "M",
@@ -914,7 +914,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "BEL19801015",
+        "licenceno": "19801015",
         "official": false,
         "user": 2607,
         "gender": "M",
@@ -926,7 +926,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "BEL19890828",
+        "licenceno": "19890828",
         "official": false,
         "user": 2608,
         "gender": "M",
@@ -938,7 +938,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "RUS19840126",
+        "licenceno": "19840126",
         "official": false,
         "user": 2609,
         "gender": "M",
@@ -950,7 +950,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "BEL19881123",
+        "licenceno": "19881124",
         "official": false,
         "user": 2610,
         "gender": "M",
@@ -962,7 +962,7 @@
 {
     "fields": {
         "club": 75,
-        "licenceno": "LUX19920922",
+        "licenceno": "19920922",
         "official": false,
         "user": 2611,
         "gender": "M",
@@ -974,7 +974,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "NED19871001",
+        "licenceno": "19871001",
         "official": false,
         "user": 2612,
         "gender": "M",
@@ -986,7 +986,7 @@
 {
     "fields": {
         "club": 70,
-        "licenceno": "FRA19880416",
+        "licenceno": "19880416",
         "official": false,
         "user": 2613,
         "gender": "M",
@@ -998,7 +998,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "ITA19870619",
+        "licenceno": "19870619",
         "official": false,
         "user": 2614,
         "gender": "M",
@@ -1010,7 +1010,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "ESP19870625",
+        "licenceno": "19870625",
         "official": false,
         "user": 2615,
         "gender": "M",
@@ -1022,7 +1022,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "BEL19840425",
+        "licenceno": "19840425",
         "official": false,
         "user": 2616,
         "gender": "M",
@@ -1034,7 +1034,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "ITA19790925",
+        "licenceno": "19790925",
         "official": false,
         "user": 2617,
         "gender": "M",
@@ -1046,7 +1046,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "UKR19830807",
+        "licenceno": "19830807",
         "official": false,
         "user": 2618,
         "gender": "M",
@@ -1058,7 +1058,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "COL19880115",
+        "licenceno": "19880115",
         "official": false,
         "user": 2619,
         "gender": "M",
@@ -1070,7 +1070,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "ESP19800229",
+        "licenceno": "19800229",
         "official": false,
         "user": 2620,
         "gender": "M",
@@ -1082,7 +1082,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "DEN19840831",
+        "licenceno": "19840831",
         "official": false,
         "user": 2621,
         "gender": "M",
@@ -1094,7 +1094,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "BEL19830114",
+        "licenceno": "19830114",
         "official": false,
         "user": 2622,
         "gender": "M",
@@ -1106,7 +1106,7 @@
 {
     "fields": {
         "club": 71,
-        "licenceno": "FRA19911028",
+        "licenceno": "19911028",
         "official": false,
         "user": 2623,
         "gender": "M",
@@ -1118,7 +1118,7 @@
 {
     "fields": {
         "club": 70,
-        "licenceno": "FRA19910826",
+        "licenceno": "19910826",
         "official": false,
         "user": 2624,
         "gender": "M",
@@ -1130,7 +1130,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "BEL19910410",
+        "licenceno": "19910410",
         "official": false,
         "user": 2625,
         "gender": "M",
@@ -1142,7 +1142,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "ITA19890813",
+        "licenceno": "19890813",
         "official": false,
         "user": 2626,
         "gender": "M",
@@ -1154,7 +1154,7 @@
 {
     "fields": {
         "club": 71,
-        "licenceno": "GER19860313",
+        "licenceno": "19860313",
         "official": false,
         "user": 2627,
         "gender": "M",
@@ -1166,7 +1166,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "COL19940204",
+        "licenceno": "19940204",
         "official": false,
         "user": 2628,
         "gender": "M",
@@ -1178,7 +1178,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "AUS19791220",
+        "licenceno": "19791220",
         "official": false,
         "user": 2629,
         "gender": "M",
@@ -1190,7 +1190,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "FRA19810117",
+        "licenceno": "19810117",
         "official": false,
         "user": 2630,
         "gender": "M",
@@ -1202,7 +1202,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "ESP19780205",
+        "licenceno": "19780205",
         "official": false,
         "user": 2631,
         "gender": "M",
@@ -1214,7 +1214,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "GBR19850521",
+        "licenceno": "19850521",
         "official": false,
         "user": 2632,
         "gender": "M",
@@ -1226,7 +1226,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "ITA19890207",
+        "licenceno": "19890207",
         "official": false,
         "user": 2633,
         "gender": "M",
@@ -1238,7 +1238,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "COL19881119",
+        "licenceno": "19881119",
         "official": false,
         "user": 2634,
         "gender": "M",
@@ -1250,7 +1250,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "ITA19921025",
+        "licenceno": "19921025",
         "official": false,
         "user": 2635,
         "gender": "M",
@@ -1262,7 +1262,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "ITA19870822",
+        "licenceno": "19870822",
         "official": false,
         "user": 2636,
         "gender": "M",
@@ -1274,7 +1274,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "IRL19840703",
+        "licenceno": "19840703",
         "official": false,
         "user": 2637,
         "gender": "M",
@@ -1286,7 +1286,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "EST19870311",
+        "licenceno": "19870311",
         "official": false,
         "user": 2638,
         "gender": "M",
@@ -1298,7 +1298,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "BLR19810628",
+        "licenceno": "19810628",
         "official": false,
         "user": 2639,
         "gender": "M",
@@ -1310,7 +1310,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "POR19890306",
+        "licenceno": "19890306",
         "official": false,
         "user": 2640,
         "gender": "M",
@@ -1322,7 +1322,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "ITA19770708",
+        "licenceno": "19770708",
         "official": false,
         "user": 2641,
         "gender": "M",
@@ -1334,7 +1334,7 @@
 {
     "fields": {
         "club": 70,
-        "licenceno": "FRA19870418",
+        "licenceno": "19870418",
         "official": false,
         "user": 2642,
         "gender": "M",
@@ -1346,7 +1346,7 @@
 {
     "fields": {
         "club": 70,
-        "licenceno": "SUI19830130",
+        "licenceno": "19830130",
         "official": false,
         "user": 2643,
         "gender": "M",
@@ -1358,7 +1358,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "AUS19940711",
+        "licenceno": "19940711",
         "official": false,
         "user": 2644,
         "gender": "M",
@@ -1370,7 +1370,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "GBR19900310",
+        "licenceno": "19900310",
         "official": false,
         "user": 2645,
         "gender": "M",
@@ -1382,7 +1382,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "ITA19890121",
+        "licenceno": "19890121",
         "official": false,
         "user": 2646,
         "gender": "M",
@@ -1394,7 +1394,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "FRA19820202",
+        "licenceno": "19820202",
         "official": false,
         "user": 2647,
         "gender": "M",
@@ -1406,7 +1406,7 @@
 {
     "fields": {
         "club": 77,
-        "licenceno": "NED19890616",
+        "licenceno": "19890616",
         "official": false,
         "user": 2648,
         "gender": "M",
@@ -1418,7 +1418,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ESP19850608",
+        "licenceno": "19850608",
         "official": false,
         "user": 2649,
         "gender": "M",
@@ -1430,7 +1430,7 @@
 {
     "fields": {
         "club": 75,
-        "licenceno": "BEL19920417",
+        "licenceno": "19920417",
         "official": false,
         "user": 2650,
         "gender": "M",
@@ -1442,7 +1442,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "SLO19920506",
+        "licenceno": "19920506",
         "official": false,
         "user": 2651,
         "gender": "M",
@@ -1454,7 +1454,7 @@
 {
     "fields": {
         "club": 75,
-        "licenceno": "LUX19800415",
+        "licenceno": "19800415",
         "official": false,
         "user": 2652,
         "gender": "M",
@@ -1466,7 +1466,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "FRA19930305",
+        "licenceno": "19930305",
         "official": false,
         "user": 2653,
         "gender": "M",
@@ -1478,7 +1478,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "POL19850307",
+        "licenceno": "19850307",
         "official": false,
         "user": 2654,
         "gender": "M",
@@ -1490,7 +1490,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "BEL19821221",
+        "licenceno": "19821221",
         "official": false,
         "user": 2655,
         "gender": "M",
@@ -1502,7 +1502,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "ITA19870113",
+        "licenceno": "19870113",
         "official": false,
         "user": 2656,
         "gender": "M",
@@ -1514,7 +1514,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ITA19830113",
+        "licenceno": "19830113",
         "official": false,
         "user": 2657,
         "gender": "M",
@@ -1526,7 +1526,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "FRA19790630",
+        "licenceno": "19790630",
         "official": false,
         "user": 2658,
         "gender": "M",
@@ -1538,7 +1538,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ESP19881230",
+        "licenceno": "19881230",
         "official": false,
         "user": 2659,
         "gender": "M",
@@ -1550,7 +1550,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ITA19880128",
+        "licenceno": "19880128",
         "official": false,
         "user": 2660,
         "gender": "M",
@@ -1562,7 +1562,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "LUX19860903",
+        "licenceno": "19860903",
         "official": false,
         "user": 2661,
         "gender": "M",
@@ -1574,7 +1574,7 @@
 {
     "fields": {
         "club": 71,
-        "licenceno": "NED19890209",
+        "licenceno": "19890209",
         "official": false,
         "user": 2662,
         "gender": "M",
@@ -1586,7 +1586,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "NZL19850407",
+        "licenceno": "19850407",
         "official": false,
         "user": 2663,
         "gender": "M",
@@ -1598,7 +1598,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "DEN19890706",
+        "licenceno": "19890706",
         "official": false,
         "user": 2664,
         "gender": "M",
@@ -1610,7 +1610,7 @@
 {
     "fields": {
         "club": 70,
-        "licenceno": "FRA19910722",
+        "licenceno": "19910722",
         "official": false,
         "user": 2665,
         "gender": "M",
@@ -1622,7 +1622,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "FRA19860317",
+        "licenceno": "19860317",
         "official": false,
         "user": 2666,
         "gender": "M",
@@ -1634,7 +1634,7 @@
 {
     "fields": {
         "club": 71,
-        "licenceno": "GER19880511",
+        "licenceno": "19880511",
         "official": false,
         "user": 2667,
         "gender": "M",
@@ -1646,7 +1646,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "AUS19910409",
+        "licenceno": "19910409",
         "official": false,
         "user": 2668,
         "gender": "M",
@@ -1658,7 +1658,7 @@
 {
     "fields": {
         "club": 71,
-        "licenceno": "SLO19880627",
+        "licenceno": "19880627",
         "official": false,
         "user": 2669,
         "gender": "M",
@@ -1670,7 +1670,7 @@
 {
     "fields": {
         "club": 75,
-        "licenceno": "ESP19770401",
+        "licenceno": "19770401",
         "official": false,
         "user": 2670,
         "gender": "M",
@@ -1682,7 +1682,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "BLR19910320",
+        "licenceno": "19910320",
         "official": false,
         "user": 2671,
         "gender": "M",
@@ -1694,7 +1694,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "RUS19900409",
+        "licenceno": "19900409",
         "official": false,
         "user": 2672,
         "gender": "M",
@@ -1706,7 +1706,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "AUS19840225",
+        "licenceno": "19840225",
         "official": false,
         "user": 2673,
         "gender": "M",
@@ -1718,7 +1718,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "AUS19860718",
+        "licenceno": "19860718",
         "official": false,
         "user": 2674,
         "gender": "M",
@@ -1730,7 +1730,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "ITA19890831",
+        "licenceno": "19890831",
         "official": false,
         "user": 2675,
         "gender": "M",
@@ -1742,7 +1742,7 @@
 {
     "fields": {
         "club": 77,
-        "licenceno": "NED19910831",
+        "licenceno": "19910831",
         "official": false,
         "user": 2676,
         "gender": "M",
@@ -1754,7 +1754,7 @@
 {
     "fields": {
         "club": 77,
-        "licenceno": "NZL19900407",
+        "licenceno": "19900407",
         "official": false,
         "user": 2677,
         "gender": "M",
@@ -1766,7 +1766,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "POR19840903",
+        "licenceno": "19840903",
         "official": false,
         "user": 2678,
         "gender": "M",
@@ -1778,7 +1778,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "GBR19890615",
+        "licenceno": "19890615",
         "official": false,
         "user": 2679,
         "gender": "M",
@@ -1790,7 +1790,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "CRO19870726",
+        "licenceno": "19870726",
         "official": false,
         "user": 2680,
         "gender": "M",
@@ -1802,7 +1802,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "AUS19800516",
+        "licenceno": "19800516",
         "official": false,
         "user": 2681,
         "gender": "M",
@@ -1814,7 +1814,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "KAZ19920907",
+        "licenceno": "19920907",
         "official": false,
         "user": 2682,
         "gender": "M",
@@ -1826,7 +1826,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "ITA19791030",
+        "licenceno": "19791030",
         "official": false,
         "user": 2683,
         "gender": "M",
@@ -1838,7 +1838,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "COL19880811",
+        "licenceno": "19880811",
         "official": false,
         "user": 2684,
         "gender": "M",
@@ -1850,7 +1850,7 @@
 {
     "fields": {
         "club": 70,
-        "licenceno": "FRA19901003",
+        "licenceno": "19901003",
         "official": false,
         "user": 2685,
         "gender": "M",
@@ -1862,7 +1862,7 @@
 {
     "fields": {
         "club": 68,
-        "licenceno": "SUI19931116",
+        "licenceno": "19931116",
         "official": false,
         "user": 2686,
         "gender": "M",
@@ -1874,7 +1874,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "SUI19890528",
+        "licenceno": "19890528",
         "official": false,
         "user": 2687,
         "gender": "M",
@@ -1886,7 +1886,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "DEN19930116",
+        "licenceno": "19930116",
         "official": false,
         "user": 2688,
         "gender": "M",
@@ -1898,7 +1898,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "RUS19860221",
+        "licenceno": "19860221",
         "official": false,
         "user": 2689,
         "gender": "M",
@@ -1910,7 +1910,7 @@
 {
     "fields": {
         "club": 70,
-        "licenceno": "FRA19880518",
+        "licenceno": "19880518",
         "official": false,
         "user": 2690,
         "gender": "M",
@@ -1922,7 +1922,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "BEL19860916",
+        "licenceno": "19860916",
         "official": false,
         "user": 2691,
         "gender": "M",
@@ -1934,7 +1934,7 @@
 {
     "fields": {
         "club": 66,
-        "licenceno": "USA19910207",
+        "licenceno": "19910207",
         "official": false,
         "user": 2692,
         "gender": "M",
@@ -1946,7 +1946,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "ITA19901225",
+        "licenceno": "19901225",
         "official": false,
         "user": 2693,
         "gender": "M",
@@ -1958,7 +1958,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "ITA19870814",
+        "licenceno": "19870814",
         "official": false,
         "user": 2694,
         "gender": "M",
@@ -1970,7 +1970,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "NED19820911",
+        "licenceno": "19820911",
         "official": false,
         "user": 2695,
         "gender": "M",
@@ -1982,7 +1982,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "AUT19891207",
+        "licenceno": "19891207",
         "official": false,
         "user": 2696,
         "gender": "M",
@@ -1994,7 +1994,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "GER19860205",
+        "licenceno": "19860205",
         "official": false,
         "user": 2697,
         "gender": "M",
@@ -2006,7 +2006,7 @@
 {
     "fields": {
         "club": 75,
-        "licenceno": "COL19880730",
+        "licenceno": "19880730",
         "official": false,
         "user": 2698,
         "gender": "M",
@@ -2018,7 +2018,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "RUS19810114",
+        "licenceno": "19810114",
         "official": false,
         "user": 2699,
         "gender": "M",
@@ -2030,7 +2030,7 @@
 {
     "fields": {
         "club": 71,
-        "licenceno": "USA19920220",
+        "licenceno": "19920220",
         "official": false,
         "user": 2700,
         "gender": "M",
@@ -2042,7 +2042,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "ITA19800924",
+        "licenceno": "19800924",
         "official": false,
         "user": 2701,
         "gender": "M",
@@ -2054,7 +2054,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "ITA19840716",
+        "licenceno": "19840716",
         "official": false,
         "user": 2702,
         "gender": "M",
@@ -2066,7 +2066,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "RUS19890705",
+        "licenceno": "19890705",
         "official": false,
         "user": 2703,
         "gender": "M",
@@ -2078,7 +2078,7 @@
 {
     "fields": {
         "club": 77,
-        "licenceno": "GER19831026",
+        "licenceno": "19831026",
         "official": false,
         "user": 2704,
         "gender": "M",
@@ -2090,7 +2090,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "BEL19860409",
+        "licenceno": "19860409",
         "official": false,
         "user": 2705,
         "gender": "M",
@@ -2102,7 +2102,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "LAT19870415",
+        "licenceno": "19870415",
         "official": false,
         "user": 2706,
         "gender": "M",
@@ -2114,7 +2114,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "ARG19830307",
+        "licenceno": "19830307",
         "official": false,
         "user": 2707,
         "gender": "M",
@@ -2126,7 +2126,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "GER19870407",
+        "licenceno": "19870407",
         "official": false,
         "user": 2708,
         "gender": "M",
@@ -2138,7 +2138,7 @@
 {
     "fields": {
         "club": 77,
-        "licenceno": "NED19830411",
+        "licenceno": "19830411",
         "official": false,
         "user": 2709,
         "gender": "M",
@@ -2150,7 +2150,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "BEL19930603",
+        "licenceno": "19930603",
         "official": false,
         "user": 2710,
         "gender": "M",
@@ -2162,7 +2162,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "USA19780313",
+        "licenceno": "19780313",
         "official": false,
         "user": 2711,
         "gender": "M",
@@ -2174,7 +2174,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "FRA19861103",
+        "licenceno": "19861103",
         "official": false,
         "user": 2712,
         "gender": "M",
@@ -2186,7 +2186,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ESP19931122",
+        "licenceno": "19931122",
         "official": false,
         "user": 2713,
         "gender": "M",
@@ -2198,7 +2198,7 @@
 {
     "fields": {
         "club": 74,
-        "licenceno": "AUS19920813",
+        "licenceno": "19920813",
         "official": false,
         "user": 2714,
         "gender": "M",
@@ -2210,7 +2210,7 @@
 {
     "fields": {
         "club": 79,
-        "licenceno": "FRA19860806",
+        "licenceno": "19860806",
         "official": false,
         "user": 2715,
         "gender": "M",
@@ -2222,7 +2222,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ESP19870427",
+        "licenceno": "19870427",
         "official": false,
         "user": 2716,
         "gender": "M",
@@ -2234,7 +2234,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "EST19870424",
+        "licenceno": "19870424",
         "official": false,
         "user": 2717,
         "gender": "M",
@@ -2246,7 +2246,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "FRA19840411",
+        "licenceno": "19840411",
         "official": false,
         "user": 2718,
         "gender": "M",
@@ -2258,7 +2258,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "ITA19830309",
+        "licenceno": "19830309",
         "official": false,
         "user": 2719,
         "gender": "M",
@@ -2270,7 +2270,7 @@
 {
     "fields": {
         "club": 78,
-        "licenceno": "AUS19890312",
+        "licenceno": "19890312",
         "official": false,
         "user": 2720,
         "gender": "M",
@@ -2282,7 +2282,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "POR19851018",
+        "licenceno": "19851018",
         "official": false,
         "user": 2721,
         "gender": "M",
@@ -2294,7 +2294,7 @@
 {
     "fields": {
         "club": 73,
-        "licenceno": "ITA19770925",
+        "licenceno": "19770925",
         "official": false,
         "user": 2722,
         "gender": "M",
@@ -2306,7 +2306,7 @@
 {
     "fields": {
         "club": 67,
-        "licenceno": "RUS19820129",
+        "licenceno": "19820129",
         "official": false,
         "user": 2723,
         "gender": "M",
@@ -2318,7 +2318,7 @@
 {
     "fields": {
         "club": 76,
-        "licenceno": "BEL19870213",
+        "licenceno": "19870213",
         "official": false,
         "user": 2724,
         "gender": "M",
@@ -2330,7 +2330,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "AUT19910401",
+        "licenceno": "19910401",
         "official": false,
         "user": 2725,
         "gender": "M",
@@ -2342,7 +2342,7 @@
 {
     "fields": {
         "club": 64,
-        "licenceno": "RUS19850109",
+        "licenceno": "19850109",
         "official": false,
         "user": 2726,
         "gender": "M",
@@ -2354,7 +2354,7 @@
 {
     "fields": {
         "club": 65,
-        "licenceno": "ITA19890612",
+        "licenceno": "19890612",
         "official": false,
         "user": 2727,
         "gender": "M",
@@ -2366,7 +2366,7 @@
 {
     "fields": {
         "club": 63,
-        "licenceno": "ESP19900726",
+        "licenceno": "19900726",
         "official": false,
         "user": 2728,
         "gender": "M",
@@ -2378,7 +2378,7 @@
 {
     "fields": {
         "club": 69,
-        "licenceno": "ITA19810910",
+        "licenceno": "19810910",
         "official": false,
         "user": 2729,
         "gender": "M",
@@ -2390,7 +2390,7 @@
 {
     "fields": {
         "club": 72,
-        "licenceno": "BEL19851205",
+        "licenceno": "19851205",
         "official": false,
         "user": 2730,
         "gender": "M",

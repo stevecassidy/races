@@ -171,7 +171,7 @@ def rider_performance_report(rider: Rider, when: datetime.date | None = None) ->
 
 
 def classification(rider: Rider) -> str | None:
-    """Racing classification for this rider based on their date of birth."""
+    """Racing classification for this rider based on their year of birth."""
 
     # classes with upper bound + 1 for each group in order
     classes = (
@@ -197,10 +197,10 @@ def classification(rider: Rider) -> str | None:
         ("M11", 110),
     )
 
-    if rider.dob is None:
+    if rider.year_of_birth is None:
         return None
 
-    age = datetime.datetime.now().year - rider.dob.year
+    age = datetime.datetime.now().year - rider.year_of_birth
 
     for cat, cutoff in classes:
         if age < cutoff:

@@ -32,7 +32,7 @@ import io
 
 from ..models import RACING_CATEGORIES, Club, Race, Rider
 
-CLUB_MEMBER_HEADER = ("Name", "Grade", "State Grade", "Phone", "Email", "Membership", "Date")
+CLUB_MEMBER_HEADER = ("Name", "Grade", "State Grade", "Email", "Membership", "Date")
 
 RIDER_EXPORT_HEADER = (
     "LastName",
@@ -85,7 +85,6 @@ def club_member_rows(club: Club, when: datetime.date | None = None) -> list[list
                 str(member),
                 grade,
                 stategrade,
-                member.phone,
                 member.user.email,
                 member.member_category,
                 member.member_date,

@@ -40,13 +40,9 @@ class RiderSerializer(serializers.ModelSerializer):
             "club_id",
             "licenceno",
             "gender",
-            "dob",
+            "year_of_birth",
             "official",
-            "phone",
             "email",
-            "streetaddress",
-            "suburb",
-            "state",
             "postcode",
         ]
 
