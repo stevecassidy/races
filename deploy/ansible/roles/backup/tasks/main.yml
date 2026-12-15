@@ -1,0 +1,56 @@
+---
+- name: Install unzip (for AWS CLI v2 installer)
+  ansible.builtin.apt:
+    name: unzip
+    state: present
+
+- name: Download AWS CLI v2 installer
+  ansible.builtin.get_url:
+    url: https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+    dest: /tmp/awscliv2.zip
+    mode: '0644'
+
+- name: Extract AWS CLI v2 installer
+  ansible.builtin.unarchive:
+    src: /tmp/awscliv2.zip
+    dest: /tmp/
+    remote_src: yes
+
+- name: Install AWS CLI v2
+  ansible.builtin.command: /tmp/aws/install --update
+  changed_when: true
+
+- name: Clean up installer files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/awscliv2.zip
+    - /tmp/aws
+
+- name: Create config directory for backup credentials
+  ansible.builtin.file:
+    path: /etc/cabici
+    state: directory
+    mode: '0700'
+
+- name: Deploy backup credentials
+  ansible.builtin.template:
+    src: backup.env.j2
+    dest: /etc/cabici/backup.env
+    mode: '0600'
+
+- name: Deploy Postgres backup script
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../scripts/backup-postgres-to-s3.sh"
+    dest: /usr/local/bin/backup-postgres-to-s3.sh
+    mode: '0755'
+
+- name: Install daily cron job for database backup
+  ansible.builtin.cron:
+    name: "cabici postgres backup to S3"
+    minute: "0"
+    hour: "{{ backup_hour }}"
+    job: "/usr/local/bin/backup-postgres-to-s3.sh >> /var/log/cabici-backup.log 2>&1"
+    user: root
+    cron_file: cabici-backup

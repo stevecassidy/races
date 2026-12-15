@@ -68,8 +68,8 @@ class JustGoTests(TestCase):
             valverde = User.objects.get(pk=2531)
 
             self.assertIn(valverde, updated_users)
-            # his DOB should now be 2000-07-06
-            self.assertEqual(valverde.rider.dob, datetime.date(2000, 7, 6))
+            # his year of birth should now be 2000
+            self.assertEqual(valverde.rider.year_of_birth, 2000)
             # and gender should have changed to F
             self.assertEqual(valverde.rider.gender, "F")
 

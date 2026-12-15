@@ -112,7 +112,7 @@ class ResultUploadTests(TestCase):
         result = upload_results(payload)
 
         rider = Rider.objects.get(id=result.ridermap["ID_NO_DOB"])
-        self.assertIsNone(rider.dob)
+        self.assertIsNone(rider.year_of_birth)
 
     def test_unknown_club_falls_back_to_placeholder(self):
         """A club slug we do not know gets the placeholder, not a NULL membership"""

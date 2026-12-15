@@ -31,3 +31,11 @@ MIDDLEWARE = tuple(m for m in MIDDLEWARE if m != "whitenoise.middleware.WhiteNoi
 
 # Speed up password hashing in tests.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# keep test output clean, raise this to see application logging in tests
+LOGGING["root"]["level"] = "WARNING"
+for _logger in LOGGING["loggers"].values():
+    _logger["level"] = "WARNING"
+# tests deliberately provoke 400/403 responses which django.request logs
+# (with tracebacks) at WARNING
+LOGGING["loggers"]["django.request"]["level"] = "ERROR"

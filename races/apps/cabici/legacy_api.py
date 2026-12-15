@@ -518,8 +518,6 @@ class RiderSerializer(serializers.HyperlinkedModelSerializer):
             "member_date",
             "grades",
             "gender",
-            "emergencyphone",
-            "emergencyname",
             "updated",
         )
 

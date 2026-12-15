@@ -18,6 +18,15 @@ import os
 
 bind = "0.0.0.0"
 
+# send all gunicorn logs to the container's stdout/stderr so that they
+# are visible via `docker compose logs` / `docker logs`
+accesslog = "-"
+errorlog = "-"
+loglevel = os.environ.get("GUNICORN_LOG_LEVEL", "info")
+# anything the app writes directly to stdout/stderr (eg. print statements,
+# tracebacks) is captured into the error log rather than being discarded
+capture_output = True
+
 
 def pre_request(worker, req):
     # pretend the request came over https

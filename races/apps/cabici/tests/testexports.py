@@ -66,7 +66,7 @@ class ExportTests(TestCase):
         self.assertEqual(2, len(rows))
         self.assertEqual(str(self.rider), rows[1][0])
         self.assertEqual("B", rows[1][1])
-        self.assertEqual("Race", rows[1][5])
+        self.assertEqual("Race", rows[1][4])
 
     def test_club_members_excludes_expired(self):
         Membership.objects.create(
