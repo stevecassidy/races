@@ -40,7 +40,7 @@ Goals:
 
 3,463 Python lines removed. See original checklist.
 
-### 2.1 Model Hardening — MOSTLY COMPLETE
+### 2.1 Model Hardening — ✅ COMPLETE (pre-deploy constraint check outstanding)
 
 - [x] A1: PointScore reads configurable fields (defaults match legacy)
 - [x] A1b: deleted `PointScore.method` — migration `0018`
@@ -50,11 +50,11 @@ Goals:
 - [x] C1: merged `usermodel.py` into `models.py`
 - [x] C2: services extracted (`results.py`, `pointscore.py`, `officials.py`, `exports.py`)
 - [x] **C3:** permissions model — simplified to "official of owning club"; v1 writes use `ClubOfficialPermission` (global resources allow any club official)
-- [ ] **C5/C6:** `Race.grading` structure; `place` 0-vs-NULL; `dob` 1970-01-01 sentinel; `Rider.commissaire` boolean
-- [ ] **C8:** explicit `Rider.updated` delta tracking
-- [ ] **C11/C12:** N+1 elimination; `Club.statistics()` normalisation
+- [x] **C5/C6:** `Race.grading` is a JSON list in the serializer; `place` uses NULL as the only unplaced value (upload maps client `0` to NULL); the `dob` sentinel is gone with the field (data minimisation); `Rider.commissaire` keeps free text with an empty-string default (no `"0"` sentinel)
+- [x] **C8:** explicit `Rider.updated` delta tracking — Membership/ClubGrade signals touch the timestamp (`signals.py`), and the v1 API exposes `updated` on riders plus a `?changed=<unix-ts>` filter for delta sync
+- [x] **C11/C12:** N+1 elimination — officials/grade/tabulate prefetch, and `recalculate`/`tally_race` batch their per-result lookups (field sizes, promotion windows, tallies) into a handful of queries with a query-count regression test; `Club.statistics()` returns counts only
 - [ ] **Before deploy:** run `checkconstraints` against production copy, resolve duplicates
-- [ ] A3: `Race`/`Rider.get_absolute_url()` (fixed in some branches, verify landed)
+- [x] A3: `Race`/`Rider.get_absolute_url()` point at the v1 API routes
 
 ### 2.2 API Contract & OpenAPI Design
 
