@@ -29,6 +29,7 @@ from races.apps.cabici.api.filters import (
     RiderFilter,
     UserRoleFilter,
 )
+from races.apps.cabici.api.permissions import ClubOfficialPermission
 from races.apps.cabici.api.serializers import (
     AuthLogoutSerializer,
     AuthPasswordResetConfirmSerializer,
@@ -166,7 +167,7 @@ def api_root(request, format=None):
 class ClubViewSet(viewsets.ModelViewSet):
     queryset = Club.objects.order_by("name")
     serializer_class = ClubSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ClubFilter
     search_fields = ["name", "slug", "contact"]
@@ -176,7 +177,7 @@ class ClubViewSet(viewsets.ModelViewSet):
 class RiderViewSet(viewsets.ModelViewSet):
     queryset = Rider.objects.select_related("user", "club").order_by("user__last_name", "user__first_name")
     serializer_class = RiderSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RiderFilter
     search_fields = ["user__first_name", "user__last_name", "user__email", "licenceno"]
@@ -186,7 +187,7 @@ class RiderViewSet(viewsets.ModelViewSet):
 class RaceViewSet(viewsets.ModelViewSet):
     queryset = Race.objects.select_related("club", "location").order_by("date", "signontime")
     serializer_class = RaceSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RaceFilter
     search_fields = ["title", "description", "club__name"]
@@ -196,7 +197,7 @@ class RaceViewSet(viewsets.ModelViewSet):
 class PointScoreViewSet(viewsets.ModelViewSet):
     queryset = PointScore.objects.select_related("club").prefetch_related("races").order_by("club__name", "name")
     serializer_class = PointScoreSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = PointScoreFilter
     search_fields = ["name", "club__name"]
@@ -224,7 +225,7 @@ class PointScoreViewSet(viewsets.ModelViewSet):
 class RaceCourseViewSet(viewsets.ModelViewSet):
     queryset = RaceCourse.objects.order_by("name")
     serializer_class = RaceCourseSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RaceCourseFilter
     search_fields = ["name", "shortname"]
@@ -236,7 +237,8 @@ class RaceResultViewSet(viewsets.ModelViewSet):
         "race_id", "grade", "place", "number"
     )
     serializer_class = RaceResultSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (ClubOfficialPermission,)
+    permission_owner_field = "race"
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RaceResultFilter
     search_fields = ["rider__user__first_name", "rider__user__last_name", "grade", "usual_grade"]
@@ -246,7 +248,7 @@ class RaceResultViewSet(viewsets.ModelViewSet):
 class ClubRoleViewSet(viewsets.ModelViewSet):
     queryset = ClubRole.objects.order_by("name")
     serializer_class = ClubRoleSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ClubRoleFilter
     search_fields = ["name"]
@@ -258,7 +260,8 @@ class UserRoleViewSet(viewsets.ModelViewSet):
         "club__name", "role__name", "user__username"
     )
     serializer_class = UserRoleSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (ClubOfficialPermission,)
+    permission_owner_field = "club"
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = UserRoleFilter
     search_fields = ["user__username", "user__first_name", "user__last_name", "club__name", "role__name"]

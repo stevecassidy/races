@@ -1,5 +1,6 @@
 #!/usr/bin/python
 
+from django.contrib.auth.models import User
 from rest_framework.test import APITestCase
 
 from races.apps.cabici.models import Club, ClubRole, PointScore, Race, Rider, UserRole
@@ -7,6 +8,12 @@ from races.apps.cabici.models import Club, ClubRole, PointScore, Race, Rider, Us
 
 class V1ContractTests(APITestCase):
     fixtures = ["clubs", "courses", "races", "users", "riders", "clubroles"]
+
+    def setUp(self):
+        self.club = Club.objects.get(pk=63)
+        self.official_user = User.objects.create_user("contract-official", password="test-password")
+        Rider.objects.create(user=self.official_user, club=self.club, official=True)
+        self.client.force_authenticate(self.official_user)
 
     def test_v1_root_returns_expected_resources(self):
         response = self.client.get("/api/v1/")
@@ -48,8 +55,7 @@ class V1ContractTests(APITestCase):
         self.assertTrue(all(race["status"] == "d" for race in races))
 
     def test_pointscores_endpoint_exposes_domain_action(self):
-        club = Club.objects.first()
-        pointscore = PointScore.objects.create(club=club, name="Season Points")
+        pointscore = PointScore.objects.create(club=self.club, name="Season Points")
 
         response = self.client.post(f"/api/v1/pointscores/{pointscore.pk}/recalculate/")
 
@@ -68,7 +74,7 @@ class V1ContractTests(APITestCase):
         self.assertTrue(all("sydney" in course["name"].lower() for course in courses))
 
     def test_race_results_resource_supports_create_and_filters(self):
-        race = Race.objects.first()
+        race = Race.objects.filter(club=self.club).first()
         rider = Rider.objects.exclude(raceresult__race=race).first()
         self.assertIsNotNone(rider)
         payload = {
@@ -92,7 +98,7 @@ class V1ContractTests(APITestCase):
         self.assertIn("grade_change", results[0])
 
     def test_user_roles_resource_supports_create_and_filters(self):
-        rider = Rider.objects.first()
+        rider = Rider.objects.filter(club=self.club).first()
         role = ClubRole.objects.create(name="Contract test role")
         payload = {
             "user": rider.user_id,
