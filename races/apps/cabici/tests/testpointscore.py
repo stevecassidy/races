@@ -18,7 +18,9 @@ import random
 import time
 from datetime import datetime, timedelta
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 from races.apps.cabici.models import (
     Club,
@@ -326,6 +328,28 @@ class PointscoreTests(TestCase):
         table = ps.tabulate()
         self.assertEqual(winner, table[0].rider)
         self.assertEqual(winnerpoints, table[0].points)
+
+    def test_recalculate_queries_grow_with_races_not_results(self):
+        """C11: recalculate cost is O(races), not O(results)"""
+
+        club = Club.objects.get(slug="OGE")
+        ps = PointScore(club=club, name="Test")
+        ps.save()
+        self.generate_races(club, 6)
+        ps.races.set(club.races.all())
+        self.generate_results()
+
+        results = RaceResult.objects.filter(race__in=ps.races.all()).count()
+        # enough results that the old per-result implementation would
+        # run several queries for every one of them
+        self.assertGreater(results, 500)
+
+        with CaptureQueriesContext(connection) as ctx:
+            recalculate(ps)
+
+        # a handful of fixed queries plus one promotion lookup per race;
+        # the old implementation ran ~5-9 queries per result here
+        self.assertLess(len(ctx.captured_queries), 30)
 
     def test_promotion(self):
         """Test the classification of riders as promtable"""

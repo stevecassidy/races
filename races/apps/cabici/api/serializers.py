@@ -44,6 +44,7 @@ class RiderSerializer(serializers.ModelSerializer):
             "official",
             "email",
             "postcode",
+            "updated",
         ]
 
     def get_full_name(self, obj) -> str:

@@ -1,6 +1,7 @@
 #!/usr/bin/python
 
 from django.contrib.auth.models import User
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from races.apps.cabici.models import Club, ClubRole, PointScore, Race, Rider, UserRole
@@ -45,6 +46,36 @@ class V1ContractTests(APITestCase):
         clubs = response.json()
         self.assertGreater(len(clubs), 0)
         self.assertIn("slug", clubs[0])
+
+    def test_riders_endpoint_supports_delta_sync(self):
+        """C8: riders carry their delta-sync timestamp and `?changed=` filters on it"""
+
+        rider = Rider.objects.filter(club=self.club).first()
+        Rider.objects.filter(pk__lt=rider.pk).update(updated="2020-01-01T00:00:00Z")
+
+        response = self.client.get("/api/v1/riders/")
+
+        self.assertEqual(200, response.status_code)
+        riders = response.json()
+        self.assertTrue(riders)
+        self.assertIn("updated", riders[0])
+
+        # a timestamp just after the fixture default returns only the touched rider
+        since = int(timezone.now().timestamp()) - 60
+        changed = self.client.get(f"/api/v1/riders/?changed={since}")
+        self.assertEqual(200, changed.status_code)
+        changed_ids = [entry["id"] for entry in changed.json()]
+        self.assertIn(rider.pk, changed_ids)
+        self.assertNotIn(rider.pk - 1, changed_ids)
+
+        # a future timestamp returns nothing
+        future = self.client.get(f"/api/v1/riders/?changed={int(timezone.now().timestamp()) + 60}")
+        self.assertEqual(200, future.status_code)
+        self.assertEqual([], future.json())
+
+        # a malformed timestamp is rejected, not a 500
+        bad = self.client.get("/api/v1/riders/?changed=not-a-timestamp")
+        self.assertEqual(400, bad.status_code)
 
     def test_races_endpoint_supports_filters(self):
         response = self.client.get("/api/v1/races/?status=d")
