@@ -49,7 +49,7 @@ Goals:
 - [x] Integrity constraints — migrations `0020`, `0021`
 - [x] C1: merged `usermodel.py` into `models.py`
 - [x] C2: services extracted (`results.py`, `pointscore.py`, `officials.py`, `exports.py`)
-- [ ] **C3:** permissions model — simplified to "official of owning club"
+- [x] **C3:** permissions model — simplified to "official of owning club"; v1 writes use `ClubOfficialPermission` (global resources allow any club official)
 - [ ] **C5/C6:** `Race.grading` structure; `place` 0-vs-NULL; `dob` 1970-01-01 sentinel; `Rider.commissaire` boolean
 - [ ] **C8:** explicit `Rider.updated` delta tracking
 - [ ] **C11/C12:** N+1 elimination; `Club.statistics()` normalisation
@@ -119,9 +119,9 @@ Goals:
   - Public endpoints: no auth
   - Member endpoints: JWT `Authorization: Bearer <access>`
   - Refresh flow via Astro API routes (Astro sets `httpOnly` cookie for refresh)
-- [ ] Permission classes applied uniformly:
+- [x] Permission classes applied uniformly:
   - Reads: open for public resources, or authenticated for member resources
-  - Writes: club official of owning object
+  - Writes: club official of owning object (`ClubOfficialPermission`); global resources allow any club official
 - [ ] Fix carried-over defects:
   - Unknown email → 401 (not 500)
   - User without a Rider must not 500 on `user.rider.club` (partially done:
@@ -156,7 +156,7 @@ races/apps/cabici/
 - [ ] Club scoping: public list endpoints default to the requesting club (via `?club=` or domain-based routing)
 - [ ] Pagination on every list endpoint (200 default, 1000 max)
 - [ ] `transaction.atomic()` around every multi-row write
-- [ ] **Write permissions:** every shipped ViewSet still declares `permission_classes = (AllowAny,)` — writes (POST/PUT/PATCH/DELETE) are open to anonymous clients; pair with the 2.3 “permission classes applied uniformly” item (official of owning club)
+- [x] **Write permissions:** every shipped ViewSet uses `ClubOfficialPermission`; writes require an official of the owning club, while global/unowned resources allow any club official
 
 
 ### 2.5 Content Management API (New)
