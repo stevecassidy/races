@@ -14,6 +14,18 @@ Every claim below was checked at runtime against the shipped fixtures, not read
 off the screen. The probes are reproduced in [Verification](#verification) so
 you can re-run them after changes.
 
+> **Status note (2026-12-15).** Facts have moved on since this review: the
+> Angular race-day app is **retired from production** — the React raceday app
+> replaced it — and the project now rebuilds the whole collection of frontends
+> and cuts everything over together, so **no API compatibility with Angular is
+> required and the legacy `api.py` / DRF token auth need no staying power** on
+> `modernization` (deleted once the new API covers the surface). Dispositions
+> here that rest on Angular being the deployed compatibility target (including
+> extracting Angular's wire semantics into `docs/`) are withdrawn; the operative
+> plan and tracker are [MODERNIZATION_PLAN.md](MODERNIZATION_PLAN.md) and
+> [MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md). The evidence below
+> stands as the historical record.
+
 > **Read the revisions first.** The evidence in Parts 1 and 2 stands, but the
 > *dispositions* changed three times on 2026-10-11 as the owner briefings landed.
 > **The third revision is the operative one** — where anything below contradicts

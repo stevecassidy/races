@@ -1,14 +1,14 @@
 # Modernization Plan Summary
 
-**Last Updated:** 2026-12-13
+**Last Updated:** 2026-12-15
 
 > **Supersession note.** This summary predates the frontend replan. The operative
 > architecture is [REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md)
 > (React `apps/manage`/`apps/raceday` + Astro `apps/web`), and the operative phase
 > sequence and progress live in
-> [MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md): **Phase 1
-> complete, Phase 2 (Backend API) in progress.** Where this document disagrees
-> (5-phase timeline, single React SPA, "CORS deleted"), the replan wins.
+> [MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md) (the single tracker):
+> **Phase 1 complete, Phase 2 (Backend API) in progress.** Where this document
+> disagrees (5-phase timeline, single React SPA, "CORS deleted"), the replan wins.
 
 ## Overview
 
@@ -86,7 +86,7 @@ contract-first `/api/v1/`
 - Define resources + OpenAPI contract for **both** React clients before implementing,
   with a generated shared client as the only sanctioned API access
 - Build all endpoints as ViewSets with explicit serializers and filters
-- Implement JWT authentication (DRF token auth survives until Angular retires)
+- Implement JWT authentication (legacy DRF token auth deleted with `api.py`)
 - Write comprehensive tests, then delete the legacy `api.py`
 
 **Output:** Feature-complete REST API
@@ -300,12 +300,12 @@ A: Rollback to previous Docker image and database backup. Fix issues, redeploy.
 
 ## Next Actions
 
-1. ✅ Review this plan, the replanned architecture, and the v2 checklist
+1. ✅ Review this plan, the replanned architecture, and the checklist
 2. ⬜ Decide on timeline commitment (part-time vs full-time)
 3. ✅ `modernization` branch created; integration-by-PR rule in force
 4. ⬜ Set up GitHub project board
-5. ✅ Phase 1 complete; **Phase 2 (Backend API) in progress** — see checklist v2
-6. ⬜ Track progress using [MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md)
+5. ✅ Phase 1 complete; **Phase 2 (Backend API) in progress** — see checklist
+6. ⬜ Track progress using [MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md)
 
 ---
 

@@ -125,7 +125,7 @@ python bin/runtests.py
 - **Week 6:** Vendor the race-day React app into `frontend/` and audit its upload
   path (D1–D4); publish the resource model + OpenAPI contract for both clients
 - **Week 7:** Generate the TypeScript client; wire `apps/raceday` onto it
-- **Week 8:** JWT authentication (token auth kept until Angular retires)
+- **Week 8:** JWT authentication (legacy token auth deleted with `api.py`)
 - **Week 9-10:** Core CRUD as ViewSets under `/api/v1/`
 - **Week 11:** API documentation
 - **Week 12:** API test suite; delete legacy `api.py`
@@ -211,7 +211,7 @@ Use these docs as you work:
 | Document | When to Use |
 |----------|-------------|
 | **MODERNIZATION_SUMMARY.md** | Overview and quick reference |
-| **MODERNIZATION_CHECKLIST_v2.md** | Daily task tracking |
+| **MODERNIZATION_CHECKLIST.md** | Daily task tracking |
 | **MODERNIZATION_PLAN.md** | Detailed implementation guidance |
 | **TECHNICAL_ASSESSMENT.md** | Understanding current codebase |
 

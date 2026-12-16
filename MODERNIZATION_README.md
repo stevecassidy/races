@@ -8,8 +8,7 @@ Welcome to the Cabici application modernization project! This directory contains
 |----------|---------|-----------|
 | **[QUICK_START.md](QUICK_START.md)** | Getting started guide | Starting the project |
 | **[MODERNIZATION_SUMMARY.md](MODERNIZATION_SUMMARY.md)** | High-level overview | Understanding the approach |
-| **[MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md)** | Task tracking (authoritative) | Daily development |
-| **[MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md)** | Old tracker, superseded by v2 | Reference only |
+| **[MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md)** | Task tracking (single authoritative tracker) | Daily development |
 | **[MODERNIZATION_PLAN.md](MODERNIZATION_PLAN.md)** | Detailed implementation guide (frontend design in §3+ superseded) | Implementing each phase |
 | **[REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md)** | Operative management + Astro presentation split | Before planning frontend work |
 | **[MODEL_REVIEW.md](MODEL_REVIEW.md)** | Model & API review (Phase 2 input) | Before touching models or the API |
@@ -69,7 +68,7 @@ Astro origins (this superseds the earlier “CORS deleted outright” decision).
 ## ⏱️ Timeline
 
 **Total Duration:** ~38 weeks part-time (re-sequenced by the replan; see
-REPLANNED_ARCHITECTURE.md and MODERNIZATION_CHECKLIST_v2.md)
+REPLANNED_ARCHITECTURE.md and MODERNIZATION_CHECKLIST.md)
 
 - **Phase 1:** Foundation (4 weeks) ✅ complete
 - **Phase 2:** Backend API rebuild — **in progress**
@@ -89,22 +88,22 @@ generated from an OpenAPI spec, with the model layer hardened first. Rationale
 and evidence: [MODEL_REVIEW.md](MODEL_REVIEW.md).
 
 **The race-day client is in-house, and the React version moves in.** The race-day
-entry app is the only way to add riders today. The system doing that is the
-**Angular 8 app** — deployed, old, reliable. It was rewritten in React 18 in its
-own repo (`stevecassidy/cabici-raceday-react`), which is **unfinished and predates
-the server-side modernization**; that React app is what gets **vendored into this
-repository** (see “Key Decision: one repo, two apps”). So the contract is
-co-designed rather than frozen externally — but **Angular remains the
-compatibility target**, its wire format is the reference, and **DRF token auth
-survives until Angular is deliberately retired after cutover**. The XLS rider
-export retires unused: the React app fetches riders as JSON.
+entry app is the only way to add riders today, and the deployed client is the
+React app, which replaced the now-retired Angular app. It lives in its own repo
+(`stevecassidy/cabici-raceday-react`), **unfinished and predating the server-side
+modernization**; that React app is what gets **vendored into this repository**
+(see “Key Decision: one repo, three apps”) and finished here. Production remains
+on `master` until the single cutover, so no deployed client constrains the new
+API: it is designed cleanly for the apps being built, with a generated client.
+The XLS rider export retires unused: the React app fetches riders as JSON.
 
 Reading both clients is what made this a Phase 2 task rather than a Phase 3 one:
 
-- **D1/D2 are React-only, so not live and not urgent** — the app sends
+- **D1/D2 are defects in the React app against the legacy API** — the app sends
   `newriders` where the server reads `riders` (rider creations vanish), and maps
   downloads by `entry.rider` where the API returns a display string (loading a
-  race always yields an empty sheet). Angular gets both right.
+  race always yields an empty sheet). They are fix-on-finishing work in-repo
+  (4.7); the new API uses the correct keys natively.
 - **A9 was the one live production bug (fixed):** the server compared
   `grade_change` to `"y"` while **both** clients send a boolean, so in-race grade
   changes had never applied in production.
@@ -134,18 +133,19 @@ replanned Astro site is deployed separately, once per club, and talks to the API
 cross-origin — so CORS is not deleted but kept as a tight origin keep-list. See
 REPLANNED_ARCHITECTURE.md §1 and §5.
 
-### Key Decision: Angular is live, and it is the compatibility target
+### Key Decision: whole-stack cutover, no legacy compatibility
 
-The deployed race-day system is the **Angular 8 app** — old, reliable, and
-working. The React rewrite is **unfinished and predates the server-side
-modernization**. So Angular keeps running untouched through Phases 2 and 3, the new
-results endpoint must accept what Angular sends unchanged, and **DRF token auth
-survives until Angular is deliberately retired in a separate step after
-cutover**. Angular is also the only correct record of the upload/download wire
-format — the React app got two details wrong (D1/D2), and because it is not
-deployed those are fix-on-vendoring work rather than production incidents. Its
-semantics are extracted into this repo's `docs/` so the specification does not
-depend on a sibling checkout surviving.
+The Angular race-day app is retired from production; the deployed race-day
+system is the React app, and this project rebuilds the whole collection of
+frontends before release. Production keeps running `master` — its legacy
+`api.py` serving the deployed client — until the single cutover, so the
+`modernization` branch is constrained by **no** deployed client: the new API is
+designed cleanly, `api.py` and DRF token auth are deleted as soon as the new
+API covers the surface (2.8), and the whole stack (new API, `apps/manage`,
+`apps/raceday`, Astro `apps/web`) cuts over together when complete. The React
+app's D1/D2 wire defects are fixed as part of finishing the vendored app; its
+offline contract (full paginated load + `localStorage` cache + delta merge)
+remains a hard API constraint.
 
 ### Key Decision: retire before rebuilding
 
@@ -207,7 +207,7 @@ ruff check . && black --check . && python bin/runtests.py
 1. **[QUICK_START.md](QUICK_START.md)** - Start here for setup instructions
 2. **[MODERNIZATION_SUMMARY.md](MODERNIZATION_SUMMARY.md)** - Understand the overall approach
 3. **[REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md)** - The operative architecture
-4. **[MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md)** - Your daily task list
+4. **[MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md)** - Your daily task list
 5. **[MODERNIZATION_PLAN.md](MODERNIZATION_PLAN.md)** - Detailed phase-by-phase guidance (backend)
 
 ## 📊 Progress Tracking
@@ -226,12 +226,12 @@ Phase 7: Optimization            [░░░░░░░░░░] 0%
 Overall Progress:                [██░░░░░░░░] ~20%
 ```
 
-Verified state of the `modernization` branch (2026-12-13): Django 5.2 / Python
-3.14, clean-install boot, 126 tests passing, lint/format/type
-checks gated in CI, plus the v1 contract-first API (read layer + auth + schema)
-landed on top of Phase 1. See the per-phase notes in
-[`MODERNIZATION_CHECKLIST_v2.md`](MODERNIZATION_CHECKLIST_v2.md) and the original
-Phase 1 exit notes in [`MODERNIZATION_CHECKLIST.md`](MODERNIZATION_CHECKLIST.md).
+Verified state of the `modernization` branch (2026-12-15): Django 5.2 / Python
+3.14, clean-install boot, 137 tests passing, lint/format/type
+checks gated in CI, plus the v1 contract-first API (read layer + auth + schema +
+club-official write permissions, PR #32) and the completed 2.1 model hardening
+(PR #33) on top of Phase 1. See the per-phase notes and the original Phase 1
+exit notes in [`MODERNIZATION_CHECKLIST.md`](MODERNIZATION_CHECKLIST.md).
 
 ### Milestones
 
@@ -379,7 +379,7 @@ Phase 1 (Foundation) is complete and Phase 2 (Backend API) is in progress. From 
 1. ✅ **Read this README** - You're here!
 2. ⬜ **Read [REPLANNED_ARCHITECTURE.md](REPLANNED_ARCHITECTURE.md)** — the operative
    management + Astro presentation split
-3. ⬜ **Track progress daily** with [MODERNIZATION_CHECKLIST_v2.md](MODERNIZATION_CHECKLIST_v2.md)
+3. ⬜ **Track progress daily** with [MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md)
 4. ⬜ **Read [MODEL_REVIEW.md](MODEL_REVIEW.md)** — why the API is being rebuilt,
    what the models need, and the D1–D4 race-day upload defects
 5. ⬜ **Continue Phase 2** — finish 2.4 (uniform write permissions, pagination,
