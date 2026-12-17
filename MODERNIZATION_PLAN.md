@@ -482,8 +482,11 @@ Decisions carried here:
   landed; the pattern serves later bulk/allocation endpoints)
 - OpenAPI schema served at `/api/v1/schema/` with interactive docs at
   `/api/v1/docs/` (drf-spectacular)
-- Public read endpoints for the presentation site, club-scoped by default, and
-  member portal endpoints (`/me/`, `/me/results/`) — design work outstanding
+- Public read endpoints for the presentation site use explicit club-prefixed
+  collections in v1 (`/clubs/<slug>/...`); global collections such as
+  `/races/` are deliberately deferred. Member portal endpoints (`/me/`,
+  `/me/results/`) are specified in [`docs/api-contract.md`](docs/api-contract.md)
+  and converge with the existing `/auth/me/` bootstrap endpoint
 
 **Status:** the initial v1 slice is live (clubs, races, racecourses, riders,
 race results, pointscores, club roles, user roles; filters, actions, schema,
@@ -492,8 +495,9 @@ public/member endpoint design and the generated-client parity test are open —
 see [checklist 2.2](MODERNIZATION_CHECKLIST.md).
 
 **Success Criteria:** written contract covering 100% of the operations both
-clients need; OpenAPI spec committed and served; generated TS client compiles in
-both apps; the contract test fails if either side drifts.
+clients need; club scope and deferred global-collection policy recorded;
+OpenAPI spec committed and served; generated TS client compiles in both apps;
+the contract test fails if either side drifts.
 
 ### 2.3 Authentication & Authorization
 

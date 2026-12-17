@@ -221,27 +221,22 @@ service slices.
 
 ### 2.2 API Contract & OpenAPI Design
 
-- [ ] Enumerate all resources from the domain:
-  - clubs, racecourses, races, riders, memberships
-  - club roles, user roles, club grades, race staff, race results
-  - pointscores, pointscore tallies
-  - users, auth, sessions
-  - **content pages, posts** (new for the Astro site, 2.5)
-  - ✅ current v1 contract now includes clubs, races, racecourses, riders,
-    race results, pointscores, club roles and user roles
+- [x] Enumerate all resources and record ownership/disposition in
+  [`docs/api-contract.md`](docs/api-contract.md): clubs, racecourses, races,
+  riders, memberships, club roles, user roles, club grades, race staff, race
+  results, pointscores, pointscore tallies, users/auth/sessions, and content
+  pages/posts. Membership/provider verification remains deferred as one track;
+  pages/posts are owned by 2.5.
 - [ ] Design race-day upload/download contract (see 2.6)
-- [ ] Design public read endpoints (no auth required), club-scoped by default:
-  - `GET /clubs/`, `GET /clubs/<slug>/`
-  - `GET /races/`, `GET /races/<id>/`, `GET /races/<id>/results/`
-  - `GET /riders/` (limited fields), `GET /riders/<id>/` (public profile)
-  - `GET /pointscores/`, `GET /pointscores/<id>/`
-  - `GET /pages/`, `GET /pages/<club>/<slug>/`
-  - `GET /posts/`, `GET /posts/<slug>/`
-- [ ] Design member portal endpoints (auth required):
-  - `GET /me/` — current user profile
-  - `GET /me/results/` — own results
-  - `PATCH /me/` — update profile
-- [ ] One consistent public identifier per concept (`Rider.id` everywhere)
+- [x] Design public read endpoints in [`docs/api-contract.md`](docs/api-contract.md):
+  club-owned collections use `/clubs/<slug>/...` in v1; the global `/races/`
+  collection is deliberately deferred, not promised. Clubs remain available
+  through `GET /clubs/` and `GET /clubs/<slug>/`.
+- [x] Design member portal endpoints (auth required) in
+  [`docs/api-contract.md`](docs/api-contract.md): `GET/PATCH /me/` and
+  `GET /me/results/`, converging with the existing `/auth/me/` bootstrap.
+- [x] One consistent public identifier per concept (`Rider.id` everywhere),
+  recorded in the contract decisions
 - [x] Explicit read/write serializer shapes for all resources currently exposed
   in v1; no `fields='__all__'` in the new contract serializers
 - [x] `django-filter` FilterSets for the initial v1 contract: `?status=`,
@@ -258,6 +253,9 @@ service slices.
   endpoints/actions, including racecourses, race results and user roles
   (`races/apps/cabici/tests/test_api_contract.py`); full generated-client parity
   remains a frontend monorepo follow-up
+- [x] Contract decisions are recorded in
+  [`docs/api-contract.md`](docs/api-contract.md); implementation of the
+  club-prefixed collections, pagination and serializer split remains 2.4
 
 ### 2.3 Authentication & Authorization
 
