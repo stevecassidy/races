@@ -1,0 +1,38 @@
+# Keep the build context small and out of the image anything that is local
+# state, secrets, or development tooling (requirements/dev.txt).
+.git
+.github
+.devcontainer
+dot.devcontainer
+.vscode
+.venv
+__pycache__
+*.pyc
+
+# local tooling state and editor artifacts
+.pi
+.idea
+.coverage
+htmlcov
+.mypy_cache
+.ruff_cache
+.DS_Store
+*.xls
+logo.xcf
+races-git.code-workspace
+
+# local only
+.env.dev
+.env.dev.dist
+.pgpass
+nginx.conf
+run-production.sh
+
+# local databases and dumps
+races_development
+races_development.*
+*.sqlite3
+
+# runtime data / collected assets
+result-uploads
+races/staticfiles
