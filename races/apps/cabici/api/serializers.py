@@ -9,6 +9,11 @@ from rest_framework import serializers
 
 from races.apps.cabici.models import Club, ClubRole, PointScore, Race, RaceCourse, RaceResult, Rider, UserRole
 
+# ---------------------------------------------------------------------------
+# Read serializers: the response contract. Every field is read-only; writes
+# are validated by the paired *WriteSerializer below.
+# ---------------------------------------------------------------------------
+
 
 class ClubSerializer(serializers.ModelSerializer):
     class Meta:
@@ -23,6 +28,7 @@ class ClubSerializer(serializers.ModelSerializer):
             "manage_members",
             "manage_results",
         ]
+        read_only_fields = ["name", "slug", "website", "contact", "manage_races", "manage_members", "manage_results"]
 
 
 class RiderSerializer(serializers.ModelSerializer):
@@ -46,6 +52,7 @@ class RiderSerializer(serializers.ModelSerializer):
             "postcode",
             "updated",
         ]
+        read_only_fields = ["licenceno", "gender", "year_of_birth", "official", "postcode"]
 
     def get_full_name(self, obj) -> str:
         return str(obj)
@@ -75,6 +82,18 @@ class RaceSerializer(serializers.ModelSerializer):
             "grading",
             "description",
         ]
+        read_only_fields = [
+            "title",
+            "date",
+            "signontime",
+            "starttime",
+            "status",
+            "category",
+            "discipline",
+            "licencereq",
+            "grading",
+            "description",
+        ]
 
 
 class PointScoreSerializer(serializers.ModelSerializer):
@@ -93,6 +112,7 @@ class PointScoreSerializer(serializers.ModelSerializer):
             "participation",
             "races",
         ]
+        read_only_fields = ["name", "points", "smallpoints", "smallthreshold", "participation"]
 
 
 class RaceCourseSerializer(serializers.ModelSerializer):
@@ -104,11 +124,10 @@ class RaceCourseSerializer(serializers.ModelSerializer):
             "shortname",
             "location",
         ]
+        read_only_fields = ["name", "shortname", "location"]
 
 
 class RaceResultSerializer(serializers.ModelSerializer):
-    race = serializers.PrimaryKeyRelatedField(queryset=Race.objects.all(), write_only=True, required=False)
-    rider = serializers.PrimaryKeyRelatedField(queryset=Rider.objects.all(), write_only=True)
     rider_name = serializers.SerializerMethodField()
     rider_id = serializers.IntegerField(source="rider.pk", read_only=True)
     race_id = serializers.IntegerField(source="race.pk", read_only=True)
@@ -118,8 +137,6 @@ class RaceResultSerializer(serializers.ModelSerializer):
         model = RaceResult
         fields = [
             "id",
-            "race",
-            "rider",
             "race_id",
             "rider_id",
             "rider_name",
@@ -130,6 +147,7 @@ class RaceResultSerializer(serializers.ModelSerializer):
             "dnf",
             "grade_change",
         ]
+        read_only_fields = ["grade", "usual_grade", "number", "place", "dnf"]
 
     def get_rider_name(self, obj) -> str:
         return str(obj.rider)
@@ -148,12 +166,10 @@ class ClubRoleSerializer(serializers.ModelSerializer):
             "name",
             "shortname",
         ]
+        read_only_fields = ["name"]
 
 
 class UserRoleSerializer(serializers.ModelSerializer):
-    user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), write_only=True)
-    club = serializers.PrimaryKeyRelatedField(queryset=Club.objects.all(), write_only=True, required=False)
-    role = serializers.PrimaryKeyRelatedField(queryset=ClubRole.objects.all(), write_only=True)
     user_id = serializers.IntegerField(source="user.pk", read_only=True)
     club_id = serializers.IntegerField(source="club.pk", read_only=True)
     role_id = serializers.IntegerField(source="role.pk", read_only=True)
@@ -163,14 +179,89 @@ class UserRoleSerializer(serializers.ModelSerializer):
         model = UserRole
         fields = [
             "id",
-            "user",
-            "club",
-            "role",
             "user_id",
             "club_id",
             "role_id",
             "role_name",
         ]
+
+
+# ---------------------------------------------------------------------------
+# Write serializers: the request contract. Owners come from the URL on
+# club-prefixed routes (race/club stay optional because the view injects
+# them before validation).
+# ---------------------------------------------------------------------------
+
+
+class ClubWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Club
+        fields = ["name", "slug", "website", "contact", "manage_races", "manage_members", "manage_results"]
+
+
+class RiderWriteSerializer(serializers.ModelSerializer):
+    user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
+
+    class Meta:
+        model = Rider
+        fields = ["user", "licenceno", "gender", "year_of_birth", "official", "postcode"]
+
+
+class RaceWriteSerializer(serializers.ModelSerializer):
+    location = serializers.PrimaryKeyRelatedField(queryset=RaceCourse.objects.all())
+
+    class Meta:
+        model = Race
+        fields = [
+            "title",
+            "date",
+            "signontime",
+            "starttime",
+            "status",
+            "category",
+            "discipline",
+            "licencereq",
+            "grading",
+            "description",
+            "location",
+        ]
+
+
+class PointScoreWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PointScore
+        fields = ["name", "points", "smallpoints", "smallthreshold", "participation"]
+
+
+class RaceCourseWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RaceCourse
+        fields = ["name", "shortname", "location"]
+
+
+class RaceResultWriteSerializer(serializers.ModelSerializer):
+    race = serializers.PrimaryKeyRelatedField(queryset=Race.objects.all(), required=False)
+    rider = serializers.PrimaryKeyRelatedField(queryset=Rider.objects.all())
+
+    class Meta:
+        model = RaceResult
+        fields = ["race", "rider", "grade", "usual_grade", "number", "place", "dnf"]
+
+
+class ClubRoleWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ClubRole
+        fields = ["name"]
+
+
+class UserRoleWriteSerializer(serializers.ModelSerializer):
+    user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
+    club = serializers.PrimaryKeyRelatedField(queryset=Club.objects.all(), required=False)
+    role = serializers.PrimaryKeyRelatedField(queryset=ClubRole.objects.all())
+
+    class Meta:
+        model = UserRole
+        fields = ["user", "club", "role"]
 
 
 class AuthRegisterSerializer(serializers.Serializer):

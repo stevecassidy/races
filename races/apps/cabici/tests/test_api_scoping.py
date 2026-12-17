@@ -47,7 +47,7 @@ class ClubScopingTests(APITestCase):
         response = self.client.get(f"/api/v1/clubs/{self.other_club.slug}/races/")
 
         self.assertEqual(200, response.status_code)
-        races = response.json()
+        races = response.json()["results"]
         self.assertTrue(races)
         self.assertTrue(all(race["club_id"] == self.other_club.pk for race in races))
 
@@ -64,7 +64,7 @@ class ClubScopingTests(APITestCase):
 
         listing = self.client.get(f"/api/v1/clubs/{self.club.slug}/races/{self.race.pk}/results/")
         self.assertEqual(200, listing.status_code)
-        self.assertTrue(listing.json())
+        self.assertTrue(listing.json()["results"])
 
         # the race cannot be moved to another club's race via the payload
         payload["race"] = self.other_race.pk
@@ -116,7 +116,7 @@ class ClubScopingTests(APITestCase):
 
         response = self.client.get("/api/v1/riders/")
         self.assertEqual(200, response.status_code)
-        rider_ids = [rider["id"] for rider in response.json()]
+        rider_ids = [rider["id"] for rider in response.json()["results"]]
         self.assertIn(member.pk, rider_ids)
         self.assertIn(visitor.pk, rider_ids)
 

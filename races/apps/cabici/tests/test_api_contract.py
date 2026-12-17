@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from races.apps.cabici.models import Club, ClubRole, PointScore, Race, Rider, UserRole
+from races.apps.cabici.models import Club, ClubRole, PointScore, Race, RaceCourse, Rider, UserRole
 
 
 class V1ContractTests(APITestCase):
@@ -46,7 +46,7 @@ class V1ContractTests(APITestCase):
         response = self.client.get("/api/v1/clubs/")
 
         self.assertEqual(200, response.status_code)
-        clubs = response.json()
+        clubs = response.json()["results"]
         self.assertGreater(len(clubs), 0)
         self.assertIn("slug", clubs[0])
 
@@ -59,7 +59,7 @@ class V1ContractTests(APITestCase):
         response = self.client.get("/api/v1/riders/")
 
         self.assertEqual(200, response.status_code)
-        riders = response.json()
+        riders = response.json()["results"]
         self.assertTrue(riders)
         self.assertIn("updated", riders[0])
 
@@ -67,24 +67,53 @@ class V1ContractTests(APITestCase):
         since = int(timezone.now().timestamp()) - 60
         changed = self.client.get(f"/api/v1/riders/?changed={since}")
         self.assertEqual(200, changed.status_code)
-        changed_ids = [entry["id"] for entry in changed.json()]
+        changed_ids = [entry["id"] for entry in changed.json()["results"]]
         self.assertIn(rider.pk, changed_ids)
         self.assertNotIn(rider.pk - 1, changed_ids)
 
         # a future timestamp returns nothing
         future = self.client.get(f"/api/v1/riders/?changed={int(timezone.now().timestamp()) + 60}")
         self.assertEqual(200, future.status_code)
-        self.assertEqual([], future.json())
+        self.assertEqual([], future.json()["results"])
 
         # a malformed timestamp is rejected, not a 500
         bad = self.client.get("/api/v1/riders/?changed=not-a-timestamp")
         self.assertEqual(400, bad.status_code)
 
+    def test_list_endpoints_are_paginated(self):
+        """2.4: every list endpoint returns the page envelope, not a bare array."""
+
+        response = self.client.get("/api/v1/riders/?page_size=1")
+        self.assertEqual(200, response.status_code)
+        payload = response.json()
+        self.assertEqual({"count", "next", "previous", "results"}, set(payload.keys()))
+        self.assertEqual(1, len(payload["results"]))
+        self.assertIsNotNone(payload["next"])
+        self.assertIsNone(payload["previous"])
+
+        # the next link walks to the second page without overlap
+        second = self.client.get(payload["next"])
+        self.assertEqual(200, second.status_code)
+        first_ids = {rider["id"] for rider in payload["results"]}
+        second_ids = {rider["id"] for rider in second.json()["results"]}
+        self.assertFalse(first_ids & second_ids)
+        self.assertEqual(Rider.objects.count(), payload["count"])
+
+        # club-scoped lists paginate the same way
+        scoped = self.client.get(f"/api/v1/clubs/{self.club.slug}/races/?page_size=1")
+        self.assertEqual(200, scoped.status_code)
+        self.assertIn("results", scoped.json())
+        self.assertIsNotNone(scoped.json()["next"])
+
+        # a page beyond the collection is a 404, not an empty 200
+        missing = self.client.get("/api/v1/riders/?page=999")
+        self.assertEqual(404, missing.status_code)
+
     def test_races_endpoint_supports_filters(self):
         response = self.client.get(f"/api/v1/clubs/{self.club.slug}/races/?status=d")
 
         self.assertEqual(200, response.status_code)
-        races = response.json()
+        races = response.json()["results"]
         self.assertTrue(races)
         self.assertTrue(all(race["status"] == "d" for race in races))
 
@@ -99,11 +128,35 @@ class V1ContractTests(APITestCase):
         self.assertEqual("Season Points", payload["name"])
         self.assertIn("tallies", payload)
 
+    def test_race_write_uses_write_serializer_and_returns_read_shape(self):
+        """2.4: writes are validated by the write shape and answered in the read shape."""
+
+        location = RaceCourse.objects.first()
+        payload = {
+            "title": "Contract create race",
+            "date": "2026-01-10",
+            "signontime": "08:00",
+            "starttime": "09:00",
+            "location": location.pk,
+        }
+
+        create = self.client.post(f"/api/v1/clubs/{self.club.slug}/races/", payload, format="json")
+        self.assertEqual(201, create.status_code)
+        race = create.json()
+        self.assertEqual(self.club.pk, race["club_id"])
+        self.assertEqual(location.pk, race["location_id"])
+        self.assertIn("title", race)
+
+        # a create without the required write fields is a 400, not a 500
+        incomplete = self.client.post(f"/api/v1/clubs/{self.club.slug}/races/", {"title": "No location"}, format="json")
+        self.assertEqual(400, incomplete.status_code)
+        self.assertIn("location", incomplete.json())
+
     def test_racecourses_endpoint_supports_filters(self):
         response = self.client.get("/api/v1/racecourses/?name__icontains=sydney")
 
         self.assertEqual(200, response.status_code)
-        courses = response.json()
+        courses = response.json()["results"]
         self.assertTrue(courses)
         self.assertTrue(all("sydney" in course["name"].lower() for course in courses))
 
@@ -125,7 +178,7 @@ class V1ContractTests(APITestCase):
 
         response = self.client.get(f"/api/v1/clubs/{self.club.slug}/races/{race.pk}/results/")
         self.assertEqual(200, response.status_code)
-        results = response.json()
+        results = response.json()["results"]
         self.assertTrue(results)
         self.assertTrue(all(result["race_id"] == race.pk for result in results))
         self.assertIn("grade_change", results[0])
@@ -144,7 +197,7 @@ class V1ContractTests(APITestCase):
 
         response = self.client.get(f"/api/v1/clubs/{self.club.slug}/user-roles/")
         self.assertEqual(200, response.status_code)
-        user_roles = response.json()
+        user_roles = response.json()["results"]
         self.assertTrue(any(item["id"] == user_role_id for item in user_roles))
         self.assertTrue(any(item["club_id"] == rider.club_id for item in user_roles))
 
@@ -177,6 +230,17 @@ class V1ContractTests(APITestCase):
         self.assertNotIn("/api/v1/races/", schema["paths"])
         self.assertIn("/api/v1/riders/", schema["paths"])
         self.assertNotIn("/api/v1/pointscores/", schema["paths"])
+
+        # list responses are the paginated envelope; writes use the write
+        # serializer shape and answer in the read shape
+        races_schema = schema["paths"]["/api/v1/clubs/{club_slug}/races/"]
+        get_ref = races_schema["get"]["responses"]["200"]["content"]["application/json"]["schema"]
+        self.assertIn("Paginated", get_ref.get("$ref", ""))
+        post_request_ref = races_schema["post"]["requestBody"]["content"]["application/json"]["schema"]
+        self.assertIn("RaceWrite", post_request_ref.get("$ref", ""))
+        post_response_ref = races_schema["post"]["responses"]["201"]["content"]["application/json"]["schema"]
+        self.assertIn("Race", post_response_ref.get("$ref", ""))
+        self.assertNotIn("Write", post_response_ref.get("$ref", ""))
 
         me_security = schema["paths"]["/api/v1/auth/me/"]["get"]["security"]
         self.assertIn("jwtAuth", me_security)
