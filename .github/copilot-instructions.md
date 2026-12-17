@@ -162,20 +162,24 @@ Check [MODERNIZATION_CHECKLIST.md](../MODERNIZATION_CHECKLIST.md) for current ph
 
 **Phases:**
 
-1. Foundation & Django Upgrade (Weeks 1-4) — ✅ complete 2026-10-11
-2. Backend API Rebuild (Weeks 5-12) — **current**; starts with a retirement pass
-3. React Frontend Development (Weeks 13-26)
-4. Integration & Deployment (Weeks 27-32)
-5. Optimization (Weeks 33-38)
+1. Foundation & Django Upgrade — ✅ complete 2026-10-11
+2. Backend API Rebuild — **current** (2.0/2.1 complete; 2.2–2.4 partially landed)
+3. Frontend Monorepo Setup
+4. Management Frontend (React, incl. vendoring/finishing `apps/raceday`)
+5. Presentation Frontend (Astro)
+6. Integration & Deployment (whole-stack cutover)
+7. Optimization (ongoing)
 
 Phase 2 runs **2.0 Retirement Pass** (delete the out-of-date ingest pipelines and
 the withdrawn AusCycling polling — 3,463 Python lines) → **2.1 Model Hardening** →
-**2.2 Vendor & audit the race-day React app** (it moves into `frontend/`, and its
-upload path currently loses data — D1/D2/D3) → 2.3 Resource model & OpenAPI
-contract for **both** clients → 2.4 Auth (JWT same-origin, CORS deleted, token
-auth kept until Angular retires) → 2.5 CRUD →
-2.6 Docs → 2.7 Tests + delete `api.py`. Findings it acts on (A1-A9 and D1-D4
-defects, B1-B9 integrity, C1-C12 structure) are numbered in
+**2.2 API Contract & OpenAPI Design** → **2.3 Authentication & Authorization**
+(JWT same-origin, CORS deleted) → **2.4 Core CRUD** → **2.5 Content Management
+API** → **2.6 Race-Day Contract** → **2.7 API Documentation** → **2.8 Test Suite
+& Retirement of `api.py`** (legacy module and DRF token auth go together once
+the new API covers the surface; the whole stack cuts over at deployment).
+Section numbers match [MODERNIZATION_PLAN.md](../MODERNIZATION_PLAN.md) and
+[MODERNIZATION_CHECKLIST.md](../MODERNIZATION_CHECKLIST.md). Findings it acts on
+(A1-A9 and D1-D4 defects, B1-B9 integrity, C1-C12 structure) are numbered in
 [MODEL_REVIEW.md](../MODEL_REVIEW.md).
 
 **Each numbered section lands as its own branch + PR.** Note that **2.0 already
@@ -216,16 +220,13 @@ adopted**; everything from 2.1 onward goes through review.
 races/
   apps/
     cabici/
-      models.py           # merged domain models (usermodel.py folded in, Phase 2.0)
-      services/           # domain operations: ingest, results, pointscore,
-                          # officials, membership, exports
-      api/\                # REST API (new structure)
-        routers.py        # /api/v1/ wiring
-        serializers/      # DRF serializers
-        views/            # API ViewSets
-        filters/          # django-filter FilterSets
-        permissions.py
-        pagination.py
+      models.py           # merged domain models (usermodel.py folded in, 2.1/C1)
+      services/           # domain operations: results, pointscore,
+                          # officials, exports
+      api/                # v1 API (flat today: views/serializers/filters/
+                          # permissions/urls; splits into routers.py +
+                          # serializer/view/filter packages as it grows, 2.4)
+      legacy_api.py       # frozen legacy API, deleted in 2.8
       tests/              # Test files
 ```
 
@@ -249,32 +250,26 @@ The pre-existing `races/apps/cabici/api.py` was built ad-hoc for the jQuery
 screens and is **replaced, not extended** (rationale and evidence:
 [MODEL_REVIEW.md](../MODEL_REVIEW.md)). When building the new API:
 
-- **Angular is deployed; the React app is not.** The race-day entry app in
-  production is the **Angular 8** app (`cabici-raceday`). The React rewrite
-  (`frontend/apps/raceday`, vendored into this repo) is **unfinished** and
-  predates the server work. So the new results endpoint **must keep accepting
-  what Angular sends unchanged**, and **DRF token auth stays alive until Angular
-  is deliberately retired after cutover** — it is not deleted when the React app
-  is vendored.
+- **No legacy client constrains the new API.** The Angular race-day app is
+  retired from production; the deployed client is the React app, which this
+  project vendors (`frontend/apps/raceday`) and finishes. Production keeps
+  running `master`'s legacy `api.py` until the whole stack cuts over together,
+  so on `modernization` the new API is designed cleanly and **`api.py` plus its
+  DRF token auth are deleted once the new API covers the surface (2.8)**.
 - **The race-day upload path is the highest-risk surface in the app.** The React
-  client posts `{race, entries[], newriders[]}` while `api.py` reads
+  client posts `{race, entries[], newriders[]}` while the legacy `api.py` reads
   `data["riders"]` (D1: rider creations silently lost) and returns `rider` as a
   display string where the client expects an ID (D2: downloads always come back
-  empty); the server also has **no permission class and no transaction**, so any
-  authenticated user can replace a race's results and a mid-request failure
-  leaves them half-populated (D3). D1/D2 are React-only, so not live — **D3's
-  server half and A9 (`grade_change` compared to `"y"` while both clients send a
-  boolean, so in-race grade changes have never applied in production) are real.**
-  Fix with regression tests that exercise the **real HTTP boundary**, and treat
-  the Angular `entry.service.ts` as the reference implementation of the wire
-  format.
+  empty); the legacy server also has **no permission class and no transaction**,
+  so any authenticated user can replace a race's results and a mid-request
+  failure leaves them half-populated (D3). **A9 (`grade_change` compared to
+  `"y"` while clients send a boolean, so in-race grade changes have never
+  applied on master) and D3's server half are real.** Fix with regression tests
+  that exercise the **real HTTP boundary**.
 - **Offline is a hard API constraint.** `apps/raceday` does a full paginated rider
   load, caches it in `localStorage`, and refreshes with `?changed=<unix>`, merging
   by rider ID. Any replacement (`?updated_after=`) must preserve all of that and
   must not silently drop deleted riders.
-- **Offline is a requirement.** `apps/raceday` does a full paginated rider load,
-  caches it in `localStorage`, and refreshes with `?changed=<unix>`, merging by
-  rider ID. Any replacement (`?updated_after=`) must preserve all of that.
 - **Contract-first.** Define the resource, filters and payload shapes in the
   OpenAPI spec before implementing; the React client is generated from it.
 - **Never `fields = '__all__'`.** Declare read and write shapes explicitly.
@@ -292,13 +287,11 @@ screens and is **replaced, not extended** (rationale and evidence:
   this object?”.
 - **Retired subsystems.** The ingest pipelines and AusCycling membership polling
   are deleted in Phase 2.0. Never add new code that reaches for them.
-- **Membership has two tracks.** Local, at-the-track verification (storing a
-  verified date, honouring `member_category`/`verifiedMemberDate` on upload) is
-  **unblocked and goes first** — the React app already ships that flow and the
-  server ignores it, so production currently has no verification at all. Provider
-  integration is **blocked** on the new AusCycling API's spec; design the seam so
-  it supplements local verification rather than rewriting it, and never put a
-  provider client secret in a model field.
+- **Membership is deferred as a whole track** (owner decision, 2026-10-21) pending
+  the AusCycling provider spec — A8, membership as a resource, `current_membership`
+  (C10) and the verification semantics wait together. Settled and staying: the
+  `Ride`/`Club`/`Race` categories (2.1/A2). When the spec lands, design a
+  `MembershipSource` seam and never put a provider client secret in a model field.
 - **Same-origin deployment.** Django serves both SPA builds via WhiteNoise, so
   **there is no CORS** — do not reintroduce `corsheaders` or `CORS_*` settings.
   Refresh token in an httpOnly SameSite cookie, access token in memory; never

@@ -188,11 +188,11 @@ Write operations require club official status. The permission model simplifies t
 Finish what was started, expanded to include content endpoints and revised auth:
 
 1. **2.1 Finish Model Hardening** — complete remaining items (C3 permissions, C5/C6 sentinels, C8 delta tracking, C11/C12 N+1 fixes, constraint verification against production copy)
-2. **2.2 API Contract & OpenAPI** — design all resources including content pages/posts, public read semantics, member portal endpoints, race-day contract (from Angular docs + React specs). Publish OpenAPI spec. Generate TypeScript client.
+2. **2.2 API Contract & OpenAPI** — design all resources including content pages/posts, public read semantics, member portal endpoints, race-day contract (clean shape for the rebuilt apps). Publish OpenAPI spec. Generate TypeScript client.
 3. **2.3 Auth & Authorization** — SimpleJWT endpoints, allauth integration, permission classes, CORS configuration for Astro origin, login/logout/refresh/profile flows tested
 4. **2.4 Core CRUD Implementation** — ViewSets, routers, explicit serializers, filters, pagination, select_related/prefetch_related on every queryset
 5. **2.5 Content Management API** — Page/Post models, CRUD endpoints, public read endpoints
-6. **2.6 Race-Day Contract** — Upload/download endpoints designed and implemented (Angular compatibility preserved until cutover)
+6. **2.6 Race-Day Contract** — Upload/download endpoints designed and implemented (clean contract; whole stack cuts over together)
 7. **2.7 API Documentation** — drf-spectacular, interactive docs, usage guide
 8. **2.8 Test Suite & api.py Retirement** — >80% coverage, contract tests, delete `api.py`
 
