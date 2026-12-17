@@ -33,8 +33,13 @@ def user_is_club_official(user, club=None) -> bool:
 def club_for_object(obj):
     """Return the owning club for an API object, if it has one."""
 
-    if isinstance(obj, (Race, Rider, PointScore, UserRole)):
+    if isinstance(obj, (Race, PointScore, UserRole)):
         return obj.club
+    if isinstance(obj, Rider):
+        # Rider identity/details are global. Club-specific membership status is
+        # a separate deferred API concern; any club official may verify a
+        # rider's details for race-day operations.
+        return None
     if isinstance(obj, RaceResult):
         return obj.race.club
     return None
@@ -76,7 +81,7 @@ class ClubOfficialPermission(BasePermission):
         if request.method in SAFE_METHODS:
             return True
 
-        if isinstance(obj, (Club, RaceCourse, ClubRole)):
+        if isinstance(obj, (Club, RaceCourse, ClubRole, Rider)):
             # These are global resources, so any club official may write them.
             return user_is_club_official(request.user)
 

@@ -1,11 +1,6 @@
 #!/usr/bin/python
 
-"""Cross-club isolation tests for the club-prefixed v1 routes.
-
-The URL club is the tenant boundary: an unknown club slug is a 404, an object
-id belonging to another club is a 404 (not cross-club data), and creates take
-their owning club from the URL, never from the payload.
-"""
+"""Cross-club isolation tests for club-owned v1 routes and global riders."""
 
 from django.contrib.auth.models import User
 from rest_framework.test import APITestCase
@@ -38,7 +33,7 @@ class ClubScopingTests(APITestCase):
         self.assertEqual(404, missing.status_code)
 
     def test_unknown_club_slug_is_not_found(self):
-        for url in ("/api/v1/clubs/NOPE/races/", "/api/v1/clubs/NOPE/riders/", "/api/v1/clubs/NOPE/pointscores/"):
+        for url in ("/api/v1/clubs/NOPE/races/", "/api/v1/clubs/NOPE/pointscores/"):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(404, response.status_code)
@@ -113,45 +108,24 @@ class ClubScopingTests(APITestCase):
         )
         self.assertEqual(403, denied.status_code)
 
-    def test_riders_list_scope_selects_the_roster(self):
-        """?scope=raced is the race-day entry roster; default is membership."""
-
+    def test_riders_are_global_for_race_day_lookup(self):
         member = Rider.objects.filter(club=self.club).first()
         visitor_user = User.objects.create_user("scoping-visitor", password="test-password")
         visitor = Rider.objects.create(user=visitor_user, club=self.other_club)
         RaceResult.objects.create(race=self.race, rider=visitor, grade="C", usual_grade="C", number=99)
-        RaceResult.objects.create(race=self.race, rider=member, grade="B", usual_grade="B", number=7)
 
-        default = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/")
-        self.assertEqual(200, default.status_code)
-        default_ids = [rider["id"] for rider in default.json()]
-        self.assertIn(member.pk, default_ids)
-        self.assertNotIn(visitor.pk, default_ids)
+        response = self.client.get("/api/v1/riders/")
+        self.assertEqual(200, response.status_code)
+        rider_ids = [rider["id"] for rider in response.json()]
+        self.assertIn(member.pk, rider_ids)
+        self.assertIn(visitor.pk, rider_ids)
 
-        members = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/?scope=members")
-        self.assertEqual(default_ids, [rider["id"] for rider in members.json()])
-
-        raced = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/?scope=raced")
-        self.assertEqual(200, raced.status_code)
-        raced_ids = [rider["id"] for rider in raced.json()]
-        self.assertIn(visitor.pk, raced_ids)
-        self.assertIn(member.pk, raced_ids)
-
-        # scope widens the list join only: detail and write URLs stay
-        # membership-scoped, and the selector itself is rejected there
-        detail = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/{visitor.pk}/?scope=raced")
-        self.assertEqual(400, detail.status_code)
-
+        # Rider details are global; any club official can update them. Club
+        # membership status is deliberately deferred to its own API.
         self.client.force_authenticate(self.official_user)
-        create = self.client.post(
-            f"/api/v1/clubs/{self.club.slug}/riders/?scope=raced",
-            {"user": visitor_user.pk, "grade": "C"},
-            format="json",
-        )
-        self.assertEqual(400, create.status_code)
-
-        bogus = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/?scope=bogus")
-        self.assertEqual(400, bogus.status_code)
+        update = self.client.patch(f"/api/v1/riders/{visitor.pk}/", {"postcode": "2000"}, format="json")
+        self.assertEqual(200, update.status_code)
+        self.assertEqual("2000", update.json()["postcode"])
 
     def test_pointscore_create_takes_club_from_url(self):
         self.client.force_authenticate(self.official_user)

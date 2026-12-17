@@ -581,8 +581,9 @@ Club scoping landed as club-prefixed routes (2026-12): club-owned collections
 live under `/api/v1/clubs/{club_slug}/`, race results nest under the owning
 race, unknown slugs and cross-club object IDs are 404s, and writes take their
 club/race from the URL. `clubs`, `racecourses` and `club-roles` stay global,
-and no global `/races/`, `/riders/`, `/pointscores/` routes are promised
-(`docs/api-contract.md`).
+and no global `/races/` or `/pointscores/` routes are promised. Riders are
+intentionally global at `/api/v1/riders/` for cross-club race-day entry and
+licence verification (`docs/api-contract.md`).
 
 **Success Criteria:**
 - All CRUD operations available via API with tests for permissions, filtering,

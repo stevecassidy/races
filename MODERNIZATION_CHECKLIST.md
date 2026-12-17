@@ -320,16 +320,16 @@ races/apps/cabici/
 - [x] `select_related` / `prefetch_related` on every queryset
 - [x] Schema annotations (`drf-spectacular`) on the shipped viewsets/actions
 - [x] Club scoping via club-prefixed v1 routes (2026-12).
-  `/api/v1/clubs/{club_slug}/` now owns the club collections:
-  `riders`, `races`, `pointscores`, `user-roles`, and race results nested at
+  `/api/v1/clubs/{club_slug}/` owns the club collections:
+  `races`, `pointscores`, `user-roles`, and race results nested at
   `clubs/{slug}/races/{race_pk}/results/`. Unknown club slugs and cross-club
   object IDs are 404s; writes take their club/race from the URL (a payload
-  owner that disagrees is a 400). `clubs`, `racecourses` and `club-roles`
-  remain global catalogues. No global `/races/`, `/riders/`, `/pointscores/`
-  routes are promised (see `docs/api-contract.md`). The riders collection
-  serves two rosters: the default membership list and `?scope=raced`, the
-  race-day entry roster of everyone with a result in a club race (a
-  read-only list selector; detail/write URLs stay membership-scoped).
+  owner that disagrees is a 400). `riders` is intentionally global at
+  `/api/v1/riders/`: race-day clients must find visitors as well as primary
+  club members, and any club official may update global rider details.
+  Membership status and AusCycling verification remain deferred. `clubs`,
+  `racecourses` and `club-roles` remain global catalogues (see
+  `docs/api-contract.md`).
 - [ ] Pagination on every list endpoint (200 default, 1000 max)
 - [ ] `transaction.atomic()` around every multi-row write
 - [x] **Write permissions:** every shipped ViewSet uses `ClubOfficialPermission`;

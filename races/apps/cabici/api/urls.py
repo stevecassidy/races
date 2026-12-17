@@ -51,6 +51,12 @@ urlpatterns = [
         name="club-detail",
     ),
     path("racecourses/", RaceCourseViewSet.as_view({"get": "list", "post": "create"}), name="race-course-list"),
+    path("riders/", RiderViewSet.as_view({"get": "list", "post": "create"}), name="rider-list"),
+    path(
+        "riders/<int:pk>/",
+        RiderViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
+        name="rider-detail",
+    ),
     path(
         "racecourses/<int:pk>/",
         RaceCourseViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
@@ -63,12 +69,6 @@ urlpatterns = [
         name="club-role-detail",
     ),
     # club-scoped collections
-    path("clubs/<str:club_slug>/riders/", RiderViewSet.as_view({"get": "list", "post": "create"}), name="rider-list"),
-    path(
-        "clubs/<str:club_slug>/riders/<int:pk>/",
-        RiderViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
-        name="rider-detail",
-    ),
     path("clubs/<str:club_slug>/races/", RaceViewSet.as_view({"get": "list", "post": "create"}), name="race-list"),
     path(
         "clubs/<str:club_slug>/races/<int:pk>/",

@@ -12,7 +12,7 @@ Club-owned public collections are **club-prefixed** in v1:
 
 ```text
 /api/v1/clubs/{club_slug}/races/
-/api/v1/clubs/{club_slug}/riders/
+/api/v1/riders/
 /api/v1/clubs/{club_slug}/pointscores/
 /api/v1/clubs/{club_slug}/user-roles/
 /api/v1/clubs/{club_slug}/pages/          (2.5)
@@ -26,16 +26,26 @@ is useful, but the server verifies that the object belongs to the club in the
 URL. Public reads require no authentication; drafts and private fields are not
 returned.
 
-The club-prefixed riders collection serves two rosters: the default
-(`?scope=members`) is the primary membership roster (`Rider.club`), and
-`?scope=raced` is the race-day entry roster — the distinct riders with at
-least one result in a race owned by the club, including riders whose primary
-club is elsewhere. `scope` is a read-only list selector: it is rejected on
-detail, write and delete requests, and those URLs stay membership-scoped, so
-a non-member cannot be reached through a club they merely raced with.
+Riders are global because rider identity and details must be available to
+any club's race-day entry workflow. The canonical routes are:
+
+```text
+GET   /api/v1/riders/
+POST  /api/v1/riders/
+GET   /api/v1/riders/{rider_id}/
+PATCH /api/v1/riders/{rider_id}/
+```
+
+The global list includes riders regardless of their primary `Rider.club`, so a
+visitor can be found and entered by a second club. Any club official may update
+global rider details for race-day licence verification. Club membership status
+is not inferred from this rider resource; the Membership/AusCycling workflow
+is deferred to its own API.
 
 The v1 contract deliberately does **not** promise global collections such as
-`GET /api/v1/races/`, `GET /api/v1/riders/`, or `GET /api/v1/pointscores/`.
+`GET /api/v1/races/` or `GET /api/v1/pointscores/`. `GET /api/v1/riders/` is
+intentionally global because race-day clients must find visitors as well as
+primary club members.
 Those routes may be introduced later if a cross-club use case is confirmed;
 adding them is backward-compatible with the club-prefixed contract. Until then,
 there is no accidental all-club data export and no ambiguity about which club a
@@ -100,6 +110,8 @@ is considered complete, rather than creating two divergent profile contracts.
 - Club-owned resources expose their owning club and are reachable through a
   club-prefixed collection; the owning relation comes from the URL, never
   from the write payload.
+- Riders are global identity/detail resources; `Rider.club` is the primary
+  club association, not a visibility boundary.
 - Read and write serializers remain separate, with explicit fields.
 - List responses are paginated by the 2.4 implementation (200 default, 1000
   maximum); this document does not change the 2.4 delivery boundary.

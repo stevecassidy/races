@@ -24,6 +24,7 @@ class V1ContractTests(APITestCase):
         self.assertIn("clubs", payload)
         self.assertIn("club_roles", payload)
         self.assertIn("race_courses", payload)
+        self.assertIn("riders", payload)
         self.assertIn("auth_token", payload)
         self.assertIn("auth_refresh", payload)
         self.assertIn("auth_logout", payload)
@@ -34,9 +35,9 @@ class V1ContractTests(APITestCase):
         self.assertIn("auth_password_reset_confirm", payload)
         self.assertIn("schema", payload)
         # club-owned collections are nested under a club slug, so the root
-        # must not advertise global collection endpoints
+        # must not advertise global collection endpoints except riders, which
+        # is intentionally global for race-day entry lookup
         self.assertNotIn("races", payload)
-        self.assertNotIn("riders", payload)
         self.assertNotIn("pointscores", payload)
         self.assertNotIn("race_results", payload)
         self.assertNotIn("user_roles", payload)
@@ -55,7 +56,7 @@ class V1ContractTests(APITestCase):
         rider = Rider.objects.filter(club=self.club).first()
         Rider.objects.filter(pk__lt=rider.pk).update(updated="2020-01-01T00:00:00Z")
 
-        response = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/")
+        response = self.client.get("/api/v1/riders/")
 
         self.assertEqual(200, response.status_code)
         riders = response.json()
@@ -64,21 +65,19 @@ class V1ContractTests(APITestCase):
 
         # a timestamp just after the fixture default returns only the touched rider
         since = int(timezone.now().timestamp()) - 60
-        changed = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/?changed={since}")
+        changed = self.client.get(f"/api/v1/riders/?changed={since}")
         self.assertEqual(200, changed.status_code)
         changed_ids = [entry["id"] for entry in changed.json()]
         self.assertIn(rider.pk, changed_ids)
         self.assertNotIn(rider.pk - 1, changed_ids)
 
         # a future timestamp returns nothing
-        future = self.client.get(
-            f"/api/v1/clubs/{self.club.slug}/riders/?changed={int(timezone.now().timestamp()) + 60}"
-        )
+        future = self.client.get(f"/api/v1/riders/?changed={int(timezone.now().timestamp()) + 60}")
         self.assertEqual(200, future.status_code)
         self.assertEqual([], future.json())
 
         # a malformed timestamp is rejected, not a 500
-        bad = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/?changed=not-a-timestamp")
+        bad = self.client.get("/api/v1/riders/?changed=not-a-timestamp")
         self.assertEqual(400, bad.status_code)
 
     def test_races_endpoint_supports_filters(self):
@@ -173,9 +172,10 @@ class V1ContractTests(APITestCase):
         self.assertIn("/api/v1/auth/password-reset/", schema["paths"])
         self.assertIn("/api/v1/auth/password-reset/confirm/", schema["paths"])
         self.assertNotIn("/api/clubs/", schema["paths"])
-        # the global collections are deliberately not part of the contract
+        # global rider identity is part of the contract; other club-owned
+        # collections remain deliberately non-global
         self.assertNotIn("/api/v1/races/", schema["paths"])
-        self.assertNotIn("/api/v1/riders/", schema["paths"])
+        self.assertIn("/api/v1/riders/", schema["paths"])
         self.assertNotIn("/api/v1/pointscores/", schema["paths"])
 
         me_security = schema["paths"]["/api/v1/auth/me/"]["get"]["security"]
