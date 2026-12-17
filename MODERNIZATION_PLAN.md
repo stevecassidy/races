@@ -571,12 +571,18 @@ races/apps/cabici/
 Work outstanding (landed state and details in
 [checklist 2.4](MODERNIZATION_CHECKLIST.md)): remaining resource ViewSets;
 read/write serializer split; `DefaultRouter`; pagination on every list endpoint
-(200 default, 1000 max, lifted from `StandardResultsSetPagination`); club
-scoping for public lists; `transaction.atomic()` on every multi-row write;
+(200 default, 1000 max, lifted from `StandardResultsSetPagination`);
+`transaction.atomic()` on every multi-row write;
 `select_related`/`prefetch_related` everywhere (C11).
 
 **Status:** the eight shipped ViewSets are explicit-field serialized, filtered,
 schema-annotated and write-permissioned via `ClubOfficialPermission` (PR #32).
+Club scoping landed as club-prefixed routes (2026-12): club-owned collections
+live under `/api/v1/clubs/{club_slug}/`, race results nest under the owning
+race, unknown slugs and cross-club object IDs are 404s, and writes take their
+club/race from the URL. `clubs`, `racecourses` and `club-roles` stay global,
+and no global `/races/`, `/riders/`, `/pointscores/` routes are promised
+(`docs/api-contract.md`).
 
 **Success Criteria:**
 - All CRUD operations available via API with tests for permissions, filtering,
@@ -1040,8 +1046,8 @@ class RaceViewSet(viewsets.ModelViewSet):
 
 The live task list is [MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md).
 As of 2026-12-15 the open backend work is: 2.2 public/member endpoint design,
-2.3 remaining auth defects and allauth SPA links, 2.4 pagination + club scoping
-+ read/write split, then 2.5–2.8; the pre-deploy `checkconstraints` run against
+2.3 remaining auth defects and allauth SPA links, 2.4 pagination + read/write
+split (club scoping landed), then 2.5–2.8; the pre-deploy `checkconstraints` run against
 a production copy is the one operational item carried from 2.1.
 
 ---

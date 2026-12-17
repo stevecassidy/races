@@ -41,25 +41,17 @@ def club_for_object(obj):
 
 
 def club_for_request(view, request):
-    """Resolve an owning club from a create payload where the API supports it.
+    """Resolve the owning club for a write.
 
-    Most v1 serializers deliberately keep foreign keys read-only until the
-    write shapes are split out.  RaceResult and UserRole already accept their
-    owning relation, so constrain those creates immediately.  Other creates
-    are checked as "official of any club" until their write contracts expose
-    an owning club (the serializer hardening phase).
+    Club-scoped views carry their club in the URL, so the URL club is the only
+    owner a write can target. Global resources (clubs, racecourses, club
+    roles) have no owning club to check and any club official may write them.
     """
 
-    owner_field = getattr(view, "permission_owner_field", None)
-    owner_id = request.data.get(owner_field) if owner_field else None
-    if not owner_id:
+    get_club = getattr(view, "get_club", None)
+    if get_club is None:
         return None
-
-    if owner_field == "race":
-        return Race.objects.filter(pk=owner_id).values_list("club", flat=True).first()
-    if owner_field == "club":
-        return Club.objects.filter(pk=owner_id).first()
-    return None
+    return get_club()
 
 
 class ClubOfficialPermission(BasePermission):
@@ -91,12 +83,5 @@ class ClubOfficialPermission(BasePermission):
         owner = club_for_object(obj)
         if owner is None:
             return False
-
-        # RaceResult and UserRole accept their owning relation in the current
-        # write shape.  On update, check the submitted relation too so an
-        # official cannot move an object into another club's namespace.
-        submitted_owner = club_for_request(view, request) if request.method in {"PUT", "PATCH"} else None
-        if submitted_owner is not None:
-            owner = submitted_owner
 
         return user_is_club_official(request.user, owner)

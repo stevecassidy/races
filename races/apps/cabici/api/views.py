@@ -1,10 +1,11 @@
-"""Read-only v1 resource layer with schema-first endpoints."""
+"""Club-scoped v1 resource layer with schema-first endpoints."""
 
 from django.conf import settings
 from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
+from django.http import Http404
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
@@ -143,13 +144,8 @@ def api_root(request, format=None):
     return Response(
         {
             "clubs": reverse("v1:club-list", request=request, format=format),
-            "club_roles": reverse("v1:club-role-list", request=request, format=format),
-            "riders": reverse("v1:rider-list", request=request, format=format),
-            "user_roles": reverse("v1:user-role-list", request=request, format=format),
-            "races": reverse("v1:race-list", request=request, format=format),
             "race_courses": reverse("v1:race-course-list", request=request, format=format),
-            "race_results": reverse("v1:race-result-list", request=request, format=format),
-            "pointscores": reverse("v1:pointscore-list", request=request, format=format),
+            "club_roles": reverse("v1:club-role-list", request=request, format=format),
             "auth_token": reverse("v1:auth-token-obtain", request=request, format=format),
             "auth_refresh": reverse("v1:auth-token-refresh", request=request, format=format),
             "auth_logout": reverse("v1:auth-logout", request=request, format=format),
@@ -165,16 +161,70 @@ def api_root(request, format=None):
 
 
 class ClubViewSet(viewsets.ModelViewSet):
+    """The club directory: a global resource, addressed by slug."""
+
     queryset = Club.objects.order_by("name")
     serializer_class = ClubSerializer
     permission_classes = (ClubOfficialPermission,)
+    lookup_field = "slug"
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ClubFilter
     search_fields = ["name", "slug", "contact"]
     ordering_fields = ["name", "slug"]
 
 
-class RiderViewSet(viewsets.ModelViewSet):
+class ClubScopedViewSet(viewsets.ModelViewSet):
+    """A collection nested under a club prefix: ``/clubs/<slug>/<resource>/``.
+
+    The URL club is the tenant boundary: every queryset is scoped to it, so an
+    object id belonging to another club resolves to 404 rather than to
+    cross-club data, and creates take their owning club from the URL, never
+    from the payload.
+    """
+
+    club_slug_url_kwarg = "club_slug"
+
+    def get_club(self) -> Club:
+        slug = self.kwargs.get(self.club_slug_url_kwarg)
+        club = Club.objects.filter(slug=slug).first()
+        if club is None:
+            raise Http404(f"Unknown club: {slug}")
+        return club
+
+    def get_queryset(self):
+        return self.scope_by_club(super().get_queryset(), self.get_club())
+
+    def get_serializer(self, *args, **kwargs):
+        """Inject the URL owner into write payloads before validation.
+
+        DRF derives ``UniqueTogetherValidator``s from the model's unique
+        constraints (``race``+``rider``, ``user``+``club``+``role``), so the
+        owner must be present in the validated data. The URL supplies it;
+        ``enforce_url_scope`` still reads the raw payload, so a submitted
+        owner that disagrees with the URL remains a 400.
+        """
+
+        if kwargs.get("data") is not None:
+            data = kwargs["data"].copy()
+            self.inject_url_owner(data)
+            kwargs["data"] = data
+        return super().get_serializer(*args, **kwargs)
+
+    def inject_url_owner(self, data) -> None:
+        """Default: no owner to inject; the URL club is applied on save."""
+
+    def scope_by_club(self, queryset, club):
+        raise NotImplementedError
+
+    def enforce_url_scope(self, request, field: str, expected_pk) -> None:
+        """Reject a write payload that targets an owner outside the URL scope."""
+
+        submitted = request.data.get(field)
+        if submitted is not None and str(submitted) != str(expected_pk):
+            raise serializers.ValidationError({field: "Must match the collection URL."})
+
+
+class RiderViewSet(ClubScopedViewSet):
     queryset = Rider.objects.select_related("user", "club").order_by("user__last_name", "user__first_name")
     serializer_class = RiderSerializer
     permission_classes = (ClubOfficialPermission,)
@@ -183,8 +233,14 @@ class RiderViewSet(viewsets.ModelViewSet):
     search_fields = ["user__first_name", "user__last_name", "user__email", "licenceno"]
     ordering_fields = ["user__last_name", "user__first_name", "club__name", "licenceno"]
 
+    def scope_by_club(self, queryset, club):
+        return queryset.filter(club=club)
 
-class RaceViewSet(viewsets.ModelViewSet):
+    def perform_create(self, serializer):
+        serializer.save(club=self.get_club())
+
+
+class RaceViewSet(ClubScopedViewSet):
     queryset = Race.objects.select_related("club", "location").order_by("date", "signontime")
     serializer_class = RaceSerializer
     permission_classes = (ClubOfficialPermission,)
@@ -193,8 +249,14 @@ class RaceViewSet(viewsets.ModelViewSet):
     search_fields = ["title", "description", "club__name"]
     ordering_fields = ["date", "signontime", "title", "club__name"]
 
+    def scope_by_club(self, queryset, club):
+        return queryset.filter(club=club)
 
-class PointScoreViewSet(viewsets.ModelViewSet):
+    def perform_create(self, serializer):
+        serializer.save(club=self.get_club())
+
+
+class PointScoreViewSet(ClubScopedViewSet):
     queryset = PointScore.objects.select_related("club").prefetch_related("races").order_by("club__name", "name")
     serializer_class = PointScoreSerializer
     permission_classes = (ClubOfficialPermission,)
@@ -203,13 +265,19 @@ class PointScoreViewSet(viewsets.ModelViewSet):
     search_fields = ["name", "club__name"]
     ordering_fields = ["name", "club__name"]
 
+    def scope_by_club(self, queryset, club):
+        return queryset.filter(club=club)
+
+    def perform_create(self, serializer):
+        serializer.save(club=self.get_club())
+
     @extend_schema(
         summary="Recalculate a pointscore",
         description="Rebuild the tally table from the races attached to the pointscore.",
         responses={200: {"type": "object"}},
     )
     @action(detail=True, methods=["post"], url_path="recalculate")
-    def recalculate(self, request, pk=None):
+    def recalculate(self, request, pk=None, **kwargs):
         pointscore = self.get_object()
         recalculate_points(pointscore)
         return Response(
@@ -232,17 +300,40 @@ class RaceCourseViewSet(viewsets.ModelViewSet):
     ordering_fields = ["name", "shortname"]
 
 
-class RaceResultViewSet(viewsets.ModelViewSet):
+class RaceResultViewSet(ClubScopedViewSet):
+    """Race results, nested under the owning race: ``/clubs/<slug>/races/<id>/results/``."""
+
     queryset = RaceResult.objects.select_related("race", "rider", "rider__user").order_by(
         "race_id", "grade", "place", "number"
     )
     serializer_class = RaceResultSerializer
     permission_classes = (ClubOfficialPermission,)
-    permission_owner_field = "race"
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RaceResultFilter
     search_fields = ["rider__user__first_name", "rider__user__last_name", "grade", "usual_grade"]
     ordering_fields = ["race_id", "grade", "place", "number"]
+    race_url_kwarg = "race_pk"
+
+    def get_race(self) -> Race:
+        race = self.get_club().races.filter(pk=self.kwargs.get(self.race_url_kwarg)).first()
+        if race is None:
+            raise Http404("Unknown race for this club.")
+        return race
+
+    def scope_by_club(self, queryset, club):
+        return queryset.filter(race=self.get_race())
+
+    def inject_url_owner(self, data) -> None:
+        data["race"] = self.get_race().pk
+
+    def perform_create(self, serializer):
+        race = self.get_race()
+        self.enforce_url_scope(self.request, "race", race.pk)
+        serializer.save(race=race)
+
+    def perform_update(self, serializer):
+        self.enforce_url_scope(self.request, "race", self.get_race().pk)
+        serializer.save()
 
 
 class ClubRoleViewSet(viewsets.ModelViewSet):
@@ -255,17 +346,31 @@ class ClubRoleViewSet(viewsets.ModelViewSet):
     ordering_fields = ["name"]
 
 
-class UserRoleViewSet(viewsets.ModelViewSet):
+class UserRoleViewSet(ClubScopedViewSet):
     queryset = UserRole.objects.select_related("user", "club", "role").order_by(
         "club__name", "role__name", "user__username"
     )
     serializer_class = UserRoleSerializer
     permission_classes = (ClubOfficialPermission,)
-    permission_owner_field = "club"
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = UserRoleFilter
     search_fields = ["user__username", "user__first_name", "user__last_name", "club__name", "role__name"]
     ordering_fields = ["club__name", "role__name", "user__username"]
+
+    def scope_by_club(self, queryset, club):
+        return queryset.filter(club=club)
+
+    def inject_url_owner(self, data) -> None:
+        data["club"] = self.get_club().pk
+
+    def perform_create(self, serializer):
+        club = self.get_club()
+        self.enforce_url_scope(self.request, "club", club.pk)
+        serializer.save(club=club)
+
+    def perform_update(self, serializer):
+        self.enforce_url_scope(self.request, "club", self.get_club().pk)
+        serializer.save()
 
 
 class AuthMeView(APIView):
