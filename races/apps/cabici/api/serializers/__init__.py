@@ -1,0 +1,40 @@
+"""Canonical v1 API serializers, one module per resource."""
+
+from .auth import (
+    AuthLogoutSerializer,
+    AuthPasswordResetConfirmSerializer,
+    AuthPasswordResetRequestSerializer,
+    AuthProfileSerializer,
+    AuthRegisterSerializer,
+)
+from .club import ClubSerializer, ClubWriteSerializer
+from .pointscore import PointScoreSerializer, PointScoreWriteSerializer
+from .race import RaceSerializer, RaceWriteSerializer
+from .racecourse import RaceCourseSerializer, RaceCourseWriteSerializer
+from .results import RaceResultSerializer, RaceResultWriteSerializer
+from .rider import RiderSerializer, RiderWriteSerializer
+from .roles import ClubRoleSerializer, ClubRoleWriteSerializer, UserRoleSerializer, UserRoleWriteSerializer
+
+__all__ = [
+    "ClubSerializer",
+    "ClubWriteSerializer",
+    "RiderSerializer",
+    "RiderWriteSerializer",
+    "RaceSerializer",
+    "RaceWriteSerializer",
+    "PointScoreSerializer",
+    "PointScoreWriteSerializer",
+    "RaceCourseSerializer",
+    "RaceCourseWriteSerializer",
+    "RaceResultSerializer",
+    "RaceResultWriteSerializer",
+    "ClubRoleSerializer",
+    "ClubRoleWriteSerializer",
+    "UserRoleSerializer",
+    "UserRoleWriteSerializer",
+    "AuthRegisterSerializer",
+    "AuthProfileSerializer",
+    "AuthPasswordResetRequestSerializer",
+    "AuthPasswordResetConfirmSerializer",
+    "AuthLogoutSerializer",
+]

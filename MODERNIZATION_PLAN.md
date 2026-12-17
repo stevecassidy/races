@@ -559,19 +559,26 @@ races/apps/cabici/
     exports.py               # member CSV, rider/race summary rows
   api/
     __init__.py
-    routers.py               # DefaultRouter wiring for /api/v1/
+    urls.py                  # explicit route map = the contract
     pagination.py
     permissions.py           # club-official rule (C3)
-    filters/                 # club.py, race.py, rider.py, results.py, content.py
-    serializers/             # one per resource, explicit fields, read/write split
+    filters/                 # per-resource modules, re-exported from __init__
+    serializers/             # one module per resource, read/write split
     views/                   # club.py, race.py, rider.py, membership.py,
-                             # results.py, pointscore.py, auth.py, content.py
+                             # results.py, pointscore.py, auth.py + base/root
 ```
 
+The v1 routes stay a hand-written explicit map in `api/urls.py`: DRF's
+`DefaultRouter` was considered for 2.4 and deliberately dropped (2026-12) —
+it cannot express the club-prefixed nesting
+(`clubs/{slug}/races/{race_pk}/results/`) without a third-party nested
+router, and the explicit map is auditable line-for-line against
+`docs/api-contract.md`.
+
 Work outstanding (landed state and details in
-[checklist 2.4](MODERNIZATION_CHECKLIST.md)): remaining resource ViewSets;
-`DefaultRouter`; the package split (`api/views/`, `api/serializers/`,
-`api/filters/`) once the remaining resources land.
+[checklist 2.4](MODERNIZATION_CHECKLIST.md)): remaining resource ViewSets.
+The package split (`api/views/`, `api/serializers/`, `api/filters/`) landed
+2026-12 with the explicit URL map kept as-is.
 
 **Status:** the eight shipped ViewSets are explicit-field serialized, filtered,
 schema-annotated and write-permissioned via `ClubOfficialPermission` (PR #32).
@@ -1047,10 +1054,12 @@ class RaceViewSet(viewsets.ModelViewSet):
 
 The live task list is [MODERNIZATION_CHECKLIST.md](MODERNIZATION_CHECKLIST.md).
 As of 2026-12-15 the open backend work is: 2.2 public/member endpoint design,
-2.3 remaining auth defects and allauth SPA links, 2.4 remaining
-resource ViewSets + `DefaultRouter` + package split (pagination, serializer
-split and club scoping landed), then 2.5–2.8; the pre-deploy `checkconstraints` run against
-a production copy is the one operational item carried from 2.1.
+2.3 remaining auth defects and allauth SPA links, 2.4 remaining resource
+ViewSets (club scoping, pagination, the serializer split and the
+`api/{filters,serializers,views}` package split landed; the explicit URL map
+is the routing decision — no `DefaultRouter`), then 2.5–2.8;
+the pre-deploy `checkconstraints` run against a production copy is the one
+operational item carried from 2.1.
 
 ---
 

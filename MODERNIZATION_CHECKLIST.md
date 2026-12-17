@@ -292,9 +292,8 @@ service slices.
 
 ### 2.4 Core CRUD Implementation
 
-Target code structure (the landed code is flat —
-`api/{views,serializers,filters,permissions,urls}.py` — split into this layout
-as it grows):
+Target code structure (landed 2026-12: `api/{views,serializers,filters,urls,permissions,pagination}.py`
+is split into per-resource packages):
 
 ```
 races/apps/cabici/
@@ -304,22 +303,25 @@ races/apps/cabici/
     results.py, pointscore.py, officials.py, exports.py
   api/
     __init__.py
-    routers.py
+    urls.py              # explicit route map = the contract
     pagination.py
     permissions.py
-    filters/           # club.py, race.py, rider.py, results.py, content.py
-    serializers/       # one per resource, explicit fields, read/write split
-    views/             # club.py, race.py, rider.py, membership.py, results.py,
-                       # pointscore.py, auth.py, content.py
+    filters/             # per-resource modules, re-exported from __init__
+    serializers/         # one module per resource, read/write split
+    views/               # per-resource modules + base.py/root.py/auth.py
 ```
 
-- [x] ViewSets for the core resources under `/api/v1/` (explicit URL map in
-  `api/urls.py`; `DefaultRouter` not yet introduced)
-- [x] Explicit serializer fields on the shipped resources (`api/serializers.py`,
-  no `__all__`), with the read/write shape split shipped (2026-12): reads use
-  the response serializers, writes are validated by the paired
-  `*WriteSerializer` classes, and create/update responses are re-serialized
-  into the read shape
+- [x] ViewSets for the core resources under `/api/v1/` via an explicit URL map
+  in `api/urls.py`. DRF's `DefaultRouter` was considered and deliberately not
+  used (2026-12): it cannot express the club-prefixed nesting
+  (`clubs/{slug}/races/{race_pk}/results/`) without a third-party nested
+  router, and the hand-written map reads line-for-line against
+  `docs/api-contract.md`.
+- [x] Explicit serializer fields on the shipped resources (`api/serializers/`,
+  one module per resource, no `__all__` on the serializer classes), with the
+  read/write shape split shipped (2026-12): reads use the response
+  serializers, writes are validated by the paired `*WriteSerializer` classes,
+  and create/update responses are re-serialized into the read shape
 - [x] `select_related` / `prefetch_related` on every queryset
 - [x] Schema annotations (`drf-spectacular`) on the shipped viewsets/actions
 - [x] Club scoping via club-prefixed v1 routes (2026-12).
