@@ -316,7 +316,10 @@ races/apps/cabici/
 - [x] ViewSets for the core resources under `/api/v1/` (explicit URL map in
   `api/urls.py`; `DefaultRouter` not yet introduced)
 - [x] Explicit serializer fields on the shipped resources (`api/serializers.py`,
-  no `__all__`); **read/write shape split still outstanding**
+  no `__all__`), with the read/write shape split shipped (2026-12): reads use
+  the response serializers, writes are validated by the paired
+  `*WriteSerializer` classes, and create/update responses are re-serialized
+  into the read shape
 - [x] `select_related` / `prefetch_related` on every queryset
 - [x] Schema annotations (`drf-spectacular`) on the shipped viewsets/actions
 - [x] Club scoping via club-prefixed v1 routes (2026-12).
@@ -330,8 +333,12 @@ races/apps/cabici/
   Membership status and AusCycling verification remain deferred. `clubs`,
   `racecourses` and `club-roles` remain global catalogues (see
   `docs/api-contract.md`).
-- [ ] Pagination on every list endpoint (200 default, 1000 max)
-- [ ] `transaction.atomic()` around every multi-row write
+- [x] Pagination on every list endpoint (200 default, 1000 max,
+  `?page_size=` selector, `{count, next, previous, results}` envelope) via
+  `api/pagination.py`, lifted from the legacy `StandardResultsSetPagination`
+- [x] `transaction.atomic()` around every multi-row write: pointscore
+  `recalculate` is wrapped; registration is already atomic; v1 has no other
+  multi-row writes yet
 - [x] **Write permissions:** every shipped ViewSet uses `ClubOfficialPermission`;
   writes require an official of the owning club, while global/unowned resources
   allow any club official (PR #32)

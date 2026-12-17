@@ -112,9 +112,11 @@ is considered complete, rather than creating two divergent profile contracts.
   from the write payload.
 - Riders are global identity/detail resources; `Rider.club` is the primary
   club association, not a visibility boundary.
-- Read and write serializers remain separate, with explicit fields.
-- List responses are paginated by the 2.4 implementation (200 default, 1000
-  maximum); this document does not change the 2.4 delivery boundary.
+- Read and write serializers remain separate, with explicit fields: reads use
+  the response serializers; writes are validated by the paired write
+  serializers and answered in the read shape.
+- List responses are paginated (200 default, `?page_size=` selector capped at
+  1000, `{count, next, previous, results}` envelope).
 - The generated TypeScript client is the sanctioned application client once the
   frontend monorepo exists (3.2).
 

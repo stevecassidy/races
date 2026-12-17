@@ -10,10 +10,10 @@ from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import filters, serializers, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.reverse import reverse
 from rest_framework.views import APIView
@@ -30,6 +30,7 @@ from races.apps.cabici.api.filters import (
     RiderFilter,
     UserRoleFilter,
 )
+from races.apps.cabici.api.pagination import StandardResultsSetPagination
 from races.apps.cabici.api.permissions import ClubOfficialPermission
 from races.apps.cabici.api.serializers import (
     AuthLogoutSerializer,
@@ -38,13 +39,21 @@ from races.apps.cabici.api.serializers import (
     AuthProfileSerializer,
     AuthRegisterSerializer,
     ClubRoleSerializer,
+    ClubRoleWriteSerializer,
     ClubSerializer,
+    ClubWriteSerializer,
     PointScoreSerializer,
+    PointScoreWriteSerializer,
     RaceCourseSerializer,
+    RaceCourseWriteSerializer,
     RaceResultSerializer,
+    RaceResultWriteSerializer,
     RaceSerializer,
+    RaceWriteSerializer,
     RiderSerializer,
+    RiderWriteSerializer,
     UserRoleSerializer,
+    UserRoleWriteSerializer,
 )
 from races.apps.cabici.models import Club, ClubRole, PointScore, Race, RaceCourse, RaceResult, Rider, UserRole
 from races.apps.cabici.services.pointscore import recalculate as recalculate_points
@@ -161,12 +170,64 @@ def api_root(request, format=None):
     )
 
 
-class ClubViewSet(viewsets.ModelViewSet):
+class ReadWriteSerializerMixin:
+    """Serve reads and writes with separate serializer shapes.
+
+    GETs use ``read_serializer_class``; every write is validated by
+    ``write_serializer_class`` and the saved object is re-serialized with the
+    read shape, so a create/update response matches what a subsequent GET
+    returns.
+    """
+
+    read_serializer_class: type[serializers.Serializer]
+    write_serializer_class: type[serializers.Serializer]
+
+    def get_serializer_class(self):
+        if self.request.method in SAFE_METHODS:
+            return self.read_serializer_class
+        return self.write_serializer_class
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        read = self.read_serializer_class(serializer.instance, context=self.get_serializer_context())
+        headers = self.get_success_headers(read.data)
+        return Response(read.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        read = self.read_serializer_class(serializer.instance, context=self.get_serializer_context())
+        return Response(read.data)
+
+
+def read_responses(read_serializer_class):
+    """Document create/update responses in the read serializer shape.
+
+    The mixin re-serializes write results with the read serializer, which the
+    generator cannot infer from ``get_serializer_class`` alone.
+    """
+
+    return extend_schema_view(
+        create=extend_schema(responses={201: read_serializer_class}),
+        update=extend_schema(responses={200: read_serializer_class}),
+        partial_update=extend_schema(responses={200: read_serializer_class}),
+    )
+
+
+@read_responses(ClubSerializer)
+class ClubViewSet(ReadWriteSerializerMixin, viewsets.ModelViewSet):
     """The club directory: a global resource, addressed by slug."""
 
     queryset = Club.objects.order_by("name")
-    serializer_class = ClubSerializer
+    read_serializer_class = ClubSerializer
+    write_serializer_class = ClubWriteSerializer
     permission_classes = (ClubOfficialPermission,)
+    pagination_class = StandardResultsSetPagination
     lookup_field = "slug"
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ClubFilter
@@ -174,7 +235,7 @@ class ClubViewSet(viewsets.ModelViewSet):
     ordering_fields = ["name", "slug"]
 
 
-class ClubScopedViewSet(viewsets.ModelViewSet):
+class ClubScopedViewSet(ReadWriteSerializerMixin, viewsets.ModelViewSet):
     """A collection nested under a club prefix: ``/clubs/<slug>/<resource>/``.
 
     The URL club is the tenant boundary: every queryset is scoped to it, so an
@@ -184,6 +245,7 @@ class ClubScopedViewSet(viewsets.ModelViewSet):
     """
 
     club_slug_url_kwarg = "club_slug"
+    pagination_class = StandardResultsSetPagination
 
     def get_club(self) -> Club:
         slug = self.kwargs.get(self.club_slug_url_kwarg)
@@ -225,19 +287,24 @@ class ClubScopedViewSet(viewsets.ModelViewSet):
             raise serializers.ValidationError({field: "Must match the collection URL."})
 
 
-class RiderViewSet(viewsets.ModelViewSet):
+@read_responses(RiderSerializer)
+class RiderViewSet(ReadWriteSerializerMixin, viewsets.ModelViewSet):
     queryset = Rider.objects.select_related("user", "club").order_by("user__last_name", "user__first_name")
-    serializer_class = RiderSerializer
+    read_serializer_class = RiderSerializer
+    write_serializer_class = RiderWriteSerializer
     permission_classes = (ClubOfficialPermission,)
+    pagination_class = StandardResultsSetPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RiderFilter
     search_fields = ["user__first_name", "user__last_name", "user__email", "licenceno"]
     ordering_fields = ["user__last_name", "user__first_name", "club__name", "licenceno"]
 
 
+@read_responses(RaceSerializer)
 class RaceViewSet(ClubScopedViewSet):
     queryset = Race.objects.select_related("club", "location").order_by("date", "signontime")
-    serializer_class = RaceSerializer
+    read_serializer_class = RaceSerializer
+    write_serializer_class = RaceWriteSerializer
     permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RaceFilter
@@ -251,9 +318,11 @@ class RaceViewSet(ClubScopedViewSet):
         serializer.save(club=self.get_club())
 
 
+@read_responses(PointScoreSerializer)
 class PointScoreViewSet(ClubScopedViewSet):
     queryset = PointScore.objects.select_related("club").prefetch_related("races").order_by("club__name", "name")
-    serializer_class = PointScoreSerializer
+    read_serializer_class = PointScoreSerializer
+    write_serializer_class = PointScoreWriteSerializer
     permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = PointScoreFilter
@@ -274,7 +343,8 @@ class PointScoreViewSet(ClubScopedViewSet):
     @action(detail=True, methods=["post"], url_path="recalculate")
     def recalculate(self, request, pk=None, **kwargs):
         pointscore = self.get_object()
-        recalculate_points(pointscore)
+        with transaction.atomic():
+            recalculate_points(pointscore)
         return Response(
             {
                 "status": "ok",
@@ -285,23 +355,28 @@ class PointScoreViewSet(ClubScopedViewSet):
         )
 
 
-class RaceCourseViewSet(viewsets.ModelViewSet):
+@read_responses(RaceCourseSerializer)
+class RaceCourseViewSet(ReadWriteSerializerMixin, viewsets.ModelViewSet):
     queryset = RaceCourse.objects.order_by("name")
-    serializer_class = RaceCourseSerializer
+    read_serializer_class = RaceCourseSerializer
+    write_serializer_class = RaceCourseWriteSerializer
     permission_classes = (ClubOfficialPermission,)
+    pagination_class = StandardResultsSetPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RaceCourseFilter
     search_fields = ["name", "shortname"]
     ordering_fields = ["name", "shortname"]
 
 
+@read_responses(RaceResultSerializer)
 class RaceResultViewSet(ClubScopedViewSet):
     """Race results, nested under the owning race: ``/clubs/<slug>/races/<id>/results/``."""
 
     queryset = RaceResult.objects.select_related("race", "rider", "rider__user").order_by(
         "race_id", "grade", "place", "number"
     )
-    serializer_class = RaceResultSerializer
+    read_serializer_class = RaceResultSerializer
+    write_serializer_class = RaceResultWriteSerializer
     permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = RaceResultFilter
@@ -331,21 +406,26 @@ class RaceResultViewSet(ClubScopedViewSet):
         serializer.save()
 
 
-class ClubRoleViewSet(viewsets.ModelViewSet):
+@read_responses(ClubRoleSerializer)
+class ClubRoleViewSet(ReadWriteSerializerMixin, viewsets.ModelViewSet):
     queryset = ClubRole.objects.order_by("name")
-    serializer_class = ClubRoleSerializer
+    read_serializer_class = ClubRoleSerializer
+    write_serializer_class = ClubRoleWriteSerializer
     permission_classes = (ClubOfficialPermission,)
+    pagination_class = StandardResultsSetPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ClubRoleFilter
     search_fields = ["name"]
     ordering_fields = ["name"]
 
 
+@read_responses(UserRoleSerializer)
 class UserRoleViewSet(ClubScopedViewSet):
     queryset = UserRole.objects.select_related("user", "club", "role").order_by(
         "club__name", "role__name", "user__username"
     )
-    serializer_class = UserRoleSerializer
+    read_serializer_class = UserRoleSerializer
+    write_serializer_class = UserRoleWriteSerializer
     permission_classes = (ClubOfficialPermission,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = UserRoleFilter
