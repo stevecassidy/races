@@ -240,8 +240,9 @@ service slices.
 - [x] Explicit read/write serializer shapes for all resources currently exposed
   in v1; no `fields='__all__'` in the new contract serializers
 - [x] `django-filter` FilterSets for the initial v1 contract: `?status=`,
-  `?date_after=`, `?club=`, `?search=`, `?ordering=` and the associated list
-  filters are implemented for the v1 resources shipped in
+  `?date_after=`, `?search=`, `?ordering=` (the `?club=` filter is superseded
+  by the club-prefixed routes in 2.4 — club is the URL, not a filter) and the
+  associated list filters are implemented for the v1 resources shipped in
   `races/apps/cabici/api/`
 - [x] Domain operations as explicit actions in the initial v1 contract:
   - `POST /api/v1/pointscores/{id}/recalculate/`
@@ -318,8 +319,17 @@ races/apps/cabici/
   no `__all__`); **read/write shape split still outstanding**
 - [x] `select_related` / `prefetch_related` on every queryset
 - [x] Schema annotations (`drf-spectacular`) on the shipped viewsets/actions
-- [ ] Club scoping: public list endpoints default to the requesting club (via
-  `?club=` or domain-based routing)
+- [x] Club scoping via club-prefixed v1 routes (2026-12).
+  `/api/v1/clubs/{club_slug}/` owns the club collections:
+  `races`, `pointscores`, `user-roles`, and race results nested at
+  `clubs/{slug}/races/{race_pk}/results/`. Unknown club slugs and cross-club
+  object IDs are 404s; writes take their club/race from the URL (a payload
+  owner that disagrees is a 400). `riders` is intentionally global at
+  `/api/v1/riders/`: race-day clients must find visitors as well as primary
+  club members, and any club official may update global rider details.
+  Membership status and AusCycling verification remain deferred. `clubs`,
+  `racecourses` and `club-roles` remain global catalogues (see
+  `docs/api-contract.md`).
 - [ ] Pagination on every list endpoint (200 default, 1000 max)
 - [ ] `transaction.atomic()` around every multi-row write
 - [x] **Write permissions:** every shipped ViewSet uses `ClubOfficialPermission`;

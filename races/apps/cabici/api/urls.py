@@ -1,4 +1,10 @@
-"""URLs for the contract-first v1 API."""
+"""URLs for the contract-first v1 API.
+
+Club-owned collections are nested under the owning club (``/clubs/<slug>/...``)
+so the tenant boundary is structural, not a filter parameter. Global
+catalogues (clubs, racecourses, club roles) keep flat routes. The OpenAPI
+schema documents the full shape; see ``docs/api-contract.md``.
+"""
 
 from django.urls import path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
@@ -37,46 +43,24 @@ urlpatterns = [
     path("auth/profile/", AuthProfileView.as_view(), name="auth-profile"),
     path("auth/password-reset/", AuthPasswordResetView.as_view(), name="auth-password-reset"),
     path("auth/password-reset/confirm/", AuthPasswordResetConfirmView.as_view(), name="auth-password-reset-confirm"),
+    # global directory and catalogues
     path("clubs/", ClubViewSet.as_view({"get": "list", "post": "create"}), name="club-list"),
     path(
-        "clubs/<int:pk>/",
+        "clubs/<str:slug>/",
         ClubViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
         name="club-detail",
     ),
+    path("racecourses/", RaceCourseViewSet.as_view({"get": "list", "post": "create"}), name="race-course-list"),
     path("riders/", RiderViewSet.as_view({"get": "list", "post": "create"}), name="rider-list"),
     path(
         "riders/<int:pk>/",
         RiderViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
         name="rider-detail",
     ),
-    path("races/", RaceViewSet.as_view({"get": "list", "post": "create"}), name="race-list"),
-    path(
-        "races/<int:pk>/",
-        RaceViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
-        name="race-detail",
-    ),
-    path("pointscores/", PointScoreViewSet.as_view({"get": "list", "post": "create"}), name="pointscore-list"),
-    path(
-        "pointscores/<int:pk>/",
-        PointScoreViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
-        name="pointscore-detail",
-    ),
-    path(
-        "pointscores/<int:pk>/recalculate/",
-        PointScoreViewSet.as_view({"post": "recalculate"}),
-        name="pointscore-recalculate",
-    ),
-    path("racecourses/", RaceCourseViewSet.as_view({"get": "list", "post": "create"}), name="race-course-list"),
     path(
         "racecourses/<int:pk>/",
         RaceCourseViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
         name="race-course-detail",
-    ),
-    path("race-results/", RaceResultViewSet.as_view({"get": "list", "post": "create"}), name="race-result-list"),
-    path(
-        "race-results/<int:pk>/",
-        RaceResultViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
-        name="race-result-detail",
     ),
     path("club-roles/", ClubRoleViewSet.as_view({"get": "list", "post": "create"}), name="club-role-list"),
     path(
@@ -84,9 +68,45 @@ urlpatterns = [
         ClubRoleViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
         name="club-role-detail",
     ),
-    path("user-roles/", UserRoleViewSet.as_view({"get": "list", "post": "create"}), name="user-role-list"),
+    # club-scoped collections
+    path("clubs/<str:club_slug>/races/", RaceViewSet.as_view({"get": "list", "post": "create"}), name="race-list"),
     path(
-        "user-roles/<int:pk>/",
+        "clubs/<str:club_slug>/races/<int:pk>/",
+        RaceViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
+        name="race-detail",
+    ),
+    path(
+        "clubs/<str:club_slug>/races/<int:race_pk>/results/",
+        RaceResultViewSet.as_view({"get": "list", "post": "create"}),
+        name="race-result-list",
+    ),
+    path(
+        "clubs/<str:club_slug>/races/<int:race_pk>/results/<int:pk>/",
+        RaceResultViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
+        name="race-result-detail",
+    ),
+    path(
+        "clubs/<str:club_slug>/pointscores/",
+        PointScoreViewSet.as_view({"get": "list", "post": "create"}),
+        name="pointscore-list",
+    ),
+    path(
+        "clubs/<str:club_slug>/pointscores/<int:pk>/",
+        PointScoreViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
+        name="pointscore-detail",
+    ),
+    path(
+        "clubs/<str:club_slug>/pointscores/<int:pk>/recalculate/",
+        PointScoreViewSet.as_view({"post": "recalculate"}),
+        name="pointscore-recalculate",
+    ),
+    path(
+        "clubs/<str:club_slug>/user-roles/",
+        UserRoleViewSet.as_view({"get": "list", "post": "create"}),
+        name="user-role-list",
+    ),
+    path(
+        "clubs/<str:club_slug>/user-roles/<int:pk>/",
         UserRoleViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
         name="user-role-detail",
     ),

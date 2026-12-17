@@ -107,7 +107,7 @@ class RaceCourseSerializer(serializers.ModelSerializer):
 
 
 class RaceResultSerializer(serializers.ModelSerializer):
-    race = serializers.PrimaryKeyRelatedField(queryset=Race.objects.all(), write_only=True)
+    race = serializers.PrimaryKeyRelatedField(queryset=Race.objects.all(), write_only=True, required=False)
     rider = serializers.PrimaryKeyRelatedField(queryset=Rider.objects.all(), write_only=True)
     rider_name = serializers.SerializerMethodField()
     rider_id = serializers.IntegerField(source="rider.pk", read_only=True)
@@ -152,7 +152,7 @@ class ClubRoleSerializer(serializers.ModelSerializer):
 
 class UserRoleSerializer(serializers.ModelSerializer):
     user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), write_only=True)
-    club = serializers.PrimaryKeyRelatedField(queryset=Club.objects.all(), write_only=True)
+    club = serializers.PrimaryKeyRelatedField(queryset=Club.objects.all(), write_only=True, required=False)
     role = serializers.PrimaryKeyRelatedField(queryset=ClubRole.objects.all(), write_only=True)
     user_id = serializers.IntegerField(source="user.pk", read_only=True)
     club_id = serializers.IntegerField(source="club.pk", read_only=True)

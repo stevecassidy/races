@@ -23,12 +23,8 @@ class V1ContractTests(APITestCase):
         payload = response.json()
         self.assertIn("clubs", payload)
         self.assertIn("club_roles", payload)
-        self.assertIn("riders", payload)
-        self.assertIn("user_roles", payload)
-        self.assertIn("races", payload)
         self.assertIn("race_courses", payload)
-        self.assertIn("race_results", payload)
-        self.assertIn("pointscores", payload)
+        self.assertIn("riders", payload)
         self.assertIn("auth_token", payload)
         self.assertIn("auth_refresh", payload)
         self.assertIn("auth_logout", payload)
@@ -38,6 +34,13 @@ class V1ContractTests(APITestCase):
         self.assertIn("auth_password_reset", payload)
         self.assertIn("auth_password_reset_confirm", payload)
         self.assertIn("schema", payload)
+        # club-owned collections are nested under a club slug, so the root
+        # must not advertise global collection endpoints except riders, which
+        # is intentionally global for race-day entry lookup
+        self.assertNotIn("races", payload)
+        self.assertNotIn("pointscores", payload)
+        self.assertNotIn("race_results", payload)
+        self.assertNotIn("user_roles", payload)
 
     def test_v1_clubs_endpoint_is_available(self):
         response = self.client.get("/api/v1/clubs/")
@@ -78,7 +81,7 @@ class V1ContractTests(APITestCase):
         self.assertEqual(400, bad.status_code)
 
     def test_races_endpoint_supports_filters(self):
-        response = self.client.get("/api/v1/races/?status=d")
+        response = self.client.get(f"/api/v1/clubs/{self.club.slug}/races/?status=d")
 
         self.assertEqual(200, response.status_code)
         races = response.json()
@@ -88,7 +91,7 @@ class V1ContractTests(APITestCase):
     def test_pointscores_endpoint_exposes_domain_action(self):
         pointscore = PointScore.objects.create(club=self.club, name="Season Points")
 
-        response = self.client.post(f"/api/v1/pointscores/{pointscore.pk}/recalculate/")
+        response = self.client.post(f"/api/v1/clubs/{self.club.slug}/pointscores/{pointscore.pk}/recalculate/")
 
         self.assertEqual(200, response.status_code)
         payload = response.json()
@@ -109,7 +112,6 @@ class V1ContractTests(APITestCase):
         rider = Rider.objects.exclude(raceresult__race=race).first()
         self.assertIsNotNone(rider)
         payload = {
-            "race": race.pk,
             "rider": rider.pk,
             "grade": "C",
             "usual_grade": "C",
@@ -118,10 +120,10 @@ class V1ContractTests(APITestCase):
             "dnf": False,
         }
 
-        create = self.client.post("/api/v1/race-results/", payload, format="json")
+        create = self.client.post(f"/api/v1/clubs/{self.club.slug}/races/{race.pk}/results/", payload, format="json")
         self.assertEqual(201, create.status_code)
 
-        response = self.client.get(f"/api/v1/race-results/?race={race.pk}")
+        response = self.client.get(f"/api/v1/clubs/{self.club.slug}/races/{race.pk}/results/")
         self.assertEqual(200, response.status_code)
         results = response.json()
         self.assertTrue(results)
@@ -133,15 +135,14 @@ class V1ContractTests(APITestCase):
         role = ClubRole.objects.create(name="Contract test role")
         payload = {
             "user": rider.user_id,
-            "club": rider.club_id,
             "role": role.pk,
         }
 
-        create = self.client.post("/api/v1/user-roles/", payload, format="json")
+        create = self.client.post(f"/api/v1/clubs/{self.club.slug}/user-roles/", payload, format="json")
         self.assertEqual(201, create.status_code)
         user_role_id = create.json()["id"]
 
-        response = self.client.get(f"/api/v1/user-roles/?club={rider.club_id}")
+        response = self.client.get(f"/api/v1/clubs/{self.club.slug}/user-roles/")
         self.assertEqual(200, response.status_code)
         user_roles = response.json()
         self.assertTrue(any(item["id"] == user_role_id for item in user_roles))
@@ -158,9 +159,10 @@ class V1ContractTests(APITestCase):
         self.assertIn("components", schema)
         self.assertIn("/api/v1/clubs/", schema["paths"])
         self.assertIn("/api/v1/racecourses/", schema["paths"])
-        self.assertIn("/api/v1/race-results/", schema["paths"])
-        self.assertIn("/api/v1/user-roles/", schema["paths"])
-        self.assertIn("/api/v1/pointscores/", schema["paths"])
+        self.assertIn("/api/v1/clubs/{club_slug}/races/", schema["paths"])
+        self.assertIn("/api/v1/clubs/{club_slug}/races/{race_pk}/results/", schema["paths"])
+        self.assertIn("/api/v1/clubs/{club_slug}/user-roles/", schema["paths"])
+        self.assertIn("/api/v1/clubs/{club_slug}/pointscores/", schema["paths"])
         self.assertIn("/api/v1/auth/token/", schema["paths"])
         self.assertIn("/api/v1/auth/token/refresh/", schema["paths"])
         self.assertIn("/api/v1/auth/logout/", schema["paths"])
@@ -170,6 +172,11 @@ class V1ContractTests(APITestCase):
         self.assertIn("/api/v1/auth/password-reset/", schema["paths"])
         self.assertIn("/api/v1/auth/password-reset/confirm/", schema["paths"])
         self.assertNotIn("/api/clubs/", schema["paths"])
+        # global rider identity is part of the contract; other club-owned
+        # collections remain deliberately non-global
+        self.assertNotIn("/api/v1/races/", schema["paths"])
+        self.assertIn("/api/v1/riders/", schema["paths"])
+        self.assertNotIn("/api/v1/pointscores/", schema["paths"])
 
         me_security = schema["paths"]["/api/v1/auth/me/"]["get"]["security"]
         self.assertIn("jwtAuth", me_security)

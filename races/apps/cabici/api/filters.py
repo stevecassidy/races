@@ -20,7 +20,6 @@ class ClubFilter(django_filters.FilterSet):
 
 
 class RiderFilter(django_filters.FilterSet):
-    club = django_filters.NumberFilter(field_name="club_id")
     official = django_filters.BooleanFilter()
     gender = django_filters.CharFilter()
     email = django_filters.CharFilter(field_name="user__email", lookup_expr="icontains")
@@ -45,7 +44,6 @@ class RiderFilter(django_filters.FilterSet):
     class Meta:
         model = Rider
         fields = {
-            "club": ["exact"],
             "official": ["exact"],
             "gender": ["exact", "icontains"],
             "licenceno": ["exact", "icontains"],
@@ -55,14 +53,12 @@ class RiderFilter(django_filters.FilterSet):
 
 
 class RaceFilter(django_filters.FilterSet):
-    club = django_filters.NumberFilter(field_name="club_id")
     date_after = django_filters.DateFilter(field_name="date", lookup_expr="gte")
     date_before = django_filters.DateFilter(field_name="date", lookup_expr="lte")
 
     class Meta:
         model = Race
         fields = {
-            "club": ["exact"],
             "status": ["exact", "in"],
             "discipline": ["exact", "in"],
             "category": ["exact", "in"],
@@ -71,12 +67,9 @@ class RaceFilter(django_filters.FilterSet):
 
 
 class PointScoreFilter(django_filters.FilterSet):
-    club = django_filters.NumberFilter(field_name="club_id")
-
     class Meta:
         model = PointScore
         fields = {
-            "club": ["exact"],
             "name": ["exact", "icontains"],
         }
 
@@ -91,7 +84,6 @@ class RaceCourseFilter(django_filters.FilterSet):
 
 
 class RaceResultFilter(django_filters.FilterSet):
-    race = django_filters.NumberFilter(field_name="race_id")
     rider = django_filters.NumberFilter(field_name="rider_id")
     place_after = django_filters.NumberFilter(field_name="place", lookup_expr="gte")
     place_before = django_filters.NumberFilter(field_name="place", lookup_expr="lte")
@@ -100,7 +92,6 @@ class RaceResultFilter(django_filters.FilterSet):
     class Meta:
         model = RaceResult
         fields = {
-            "race": ["exact"],
             "rider": ["exact"],
             "grade": ["exact", "icontains"],
             "usual_grade": ["exact", "icontains"],
@@ -119,13 +110,11 @@ class ClubRoleFilter(django_filters.FilterSet):
 
 class UserRoleFilter(django_filters.FilterSet):
     user = django_filters.NumberFilter(field_name="user_id")
-    club = django_filters.NumberFilter(field_name="club_id")
     role = django_filters.NumberFilter(field_name="role_id")
 
     class Meta:
         model = UserRole
         fields = {
             "user": ["exact"],
-            "club": ["exact"],
             "role": ["exact"],
         }
