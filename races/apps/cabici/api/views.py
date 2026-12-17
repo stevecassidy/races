@@ -10,7 +10,7 @@ from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import filters, serializers, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -224,6 +224,28 @@ class ClubScopedViewSet(viewsets.ModelViewSet):
             raise serializers.ValidationError({field: "Must match the collection URL."})
 
 
+RIDER_LIST_SCOPES = {
+    "members": "primary members of the club (Rider.club)",
+    "raced": "distinct riders with a result in a race owned by the club",
+}
+
+
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "scope",
+                enum=list(RIDER_LIST_SCOPES),
+                description=(
+                    "Which riders the collection returns: 'members' (default) is the"
+                    " primary membership roster; 'raced' is the race-day entry roster"
+                    " of everyone who has raced with the club, including riders whose"
+                    " primary club is elsewhere. Read-only list selector."
+                ),
+            )
+        ]
+    )
+)
 class RiderViewSet(ClubScopedViewSet):
     queryset = Rider.objects.select_related("user", "club").order_by("user__last_name", "user__first_name")
     serializer_class = RiderSerializer
@@ -233,7 +255,30 @@ class RiderViewSet(ClubScopedViewSet):
     search_fields = ["user__first_name", "user__last_name", "user__email", "licenceno"]
     ordering_fields = ["user__last_name", "user__first_name", "club__name", "licenceno"]
 
+    def initial(self, request, *args, **kwargs):
+        """`scope` is a read-only list selector: reject it on other actions."""
+
+        super().initial(request, *args, **kwargs)
+        scope = request.query_params.get("scope")
+        if scope is not None:
+            if scope not in RIDER_LIST_SCOPES:
+                raise serializers.ValidationError({"scope": ["Must be 'members' or 'raced'."]})
+            if self.action != "list":
+                raise serializers.ValidationError({"scope": ["Only valid on the riders list."]})
+
     def scope_by_club(self, queryset, club):
+        """Two rosters are served from one club-prefixed collection.
+
+        ``members`` (default) is the primary membership roster; ``raced`` is
+        the race-day entry roster of everyone with a result in a race owned
+        by the club, including riders whose primary club is elsewhere.
+        ``raced`` widens the list join only: detail, update and delete URLs
+        stay membership-scoped (``initial`` rejects ``scope`` there), so a
+        non-member rider cannot be reached through the club prefix.
+        """
+
+        if self.request.query_params.get("scope") == "raced":
+            return queryset.filter(raceresult__race__club=club).distinct()
         return queryset.filter(club=club)
 
     def perform_create(self, serializer):

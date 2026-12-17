@@ -26,6 +26,14 @@ is useful, but the server verifies that the object belongs to the club in the
 URL. Public reads require no authentication; drafts and private fields are not
 returned.
 
+The club-prefixed riders collection serves two rosters: the default
+(`?scope=members`) is the primary membership roster (`Rider.club`), and
+`?scope=raced` is the race-day entry roster — the distinct riders with at
+least one result in a race owned by the club, including riders whose primary
+club is elsewhere. `scope` is a read-only list selector: it is rejected on
+detail, write and delete requests, and those URLs stay membership-scoped, so
+a non-member cannot be reached through a club they merely raced with.
+
 The v1 contract deliberately does **not** promise global collections such as
 `GET /api/v1/races/`, `GET /api/v1/riders/`, or `GET /api/v1/pointscores/`.
 Those routes may be introduced later if a cross-club use case is confirmed;

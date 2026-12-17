@@ -326,7 +326,10 @@ races/apps/cabici/
   object IDs are 404s; writes take their club/race from the URL (a payload
   owner that disagrees is a 400). `clubs`, `racecourses` and `club-roles`
   remain global catalogues. No global `/races/`, `/riders/`, `/pointscores/`
-  routes are promised (see `docs/api-contract.md`).
+  routes are promised (see `docs/api-contract.md`). The riders collection
+  serves two rosters: the default membership list and `?scope=raced`, the
+  race-day entry roster of everyone with a result in a club race (a
+  read-only list selector; detail/write URLs stay membership-scoped).
 - [ ] Pagination on every list endpoint (200 default, 1000 max)
 - [ ] `transaction.atomic()` around every multi-row write
 - [x] **Write permissions:** every shipped ViewSet uses `ClubOfficialPermission`;

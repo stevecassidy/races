@@ -10,7 +10,7 @@ their owning club from the URL, never from the payload.
 from django.contrib.auth.models import User
 from rest_framework.test import APITestCase
 
-from races.apps.cabici.models import Club, ClubRole, Race, Rider
+from races.apps.cabici.models import Club, ClubRole, Race, RaceResult, Rider
 
 
 class ClubScopingTests(APITestCase):
@@ -112,6 +112,46 @@ class ClubScopingTests(APITestCase):
             format="json",
         )
         self.assertEqual(403, denied.status_code)
+
+    def test_riders_list_scope_selects_the_roster(self):
+        """?scope=raced is the race-day entry roster; default is membership."""
+
+        member = Rider.objects.filter(club=self.club).first()
+        visitor_user = User.objects.create_user("scoping-visitor", password="test-password")
+        visitor = Rider.objects.create(user=visitor_user, club=self.other_club)
+        RaceResult.objects.create(race=self.race, rider=visitor, grade="C", usual_grade="C", number=99)
+        RaceResult.objects.create(race=self.race, rider=member, grade="B", usual_grade="B", number=7)
+
+        default = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/")
+        self.assertEqual(200, default.status_code)
+        default_ids = [rider["id"] for rider in default.json()]
+        self.assertIn(member.pk, default_ids)
+        self.assertNotIn(visitor.pk, default_ids)
+
+        members = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/?scope=members")
+        self.assertEqual(default_ids, [rider["id"] for rider in members.json()])
+
+        raced = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/?scope=raced")
+        self.assertEqual(200, raced.status_code)
+        raced_ids = [rider["id"] for rider in raced.json()]
+        self.assertIn(visitor.pk, raced_ids)
+        self.assertIn(member.pk, raced_ids)
+
+        # scope widens the list join only: detail and write URLs stay
+        # membership-scoped, and the selector itself is rejected there
+        detail = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/{visitor.pk}/?scope=raced")
+        self.assertEqual(400, detail.status_code)
+
+        self.client.force_authenticate(self.official_user)
+        create = self.client.post(
+            f"/api/v1/clubs/{self.club.slug}/riders/?scope=raced",
+            {"user": visitor_user.pk, "grade": "C"},
+            format="json",
+        )
+        self.assertEqual(400, create.status_code)
+
+        bogus = self.client.get(f"/api/v1/clubs/{self.club.slug}/riders/?scope=bogus")
+        self.assertEqual(400, bogus.status_code)
 
     def test_pointscore_create_takes_club_from_url(self):
         self.client.force_authenticate(self.official_user)
