@@ -15,8 +15,8 @@ Club-owned public collections are **club-prefixed** in v1:
 /api/v1/riders/
 /api/v1/clubs/{club_slug}/pointscores/
 /api/v1/clubs/{club_slug}/user-roles/
-/api/v1/clubs/{club_slug}/pages/          (2.5)
-/api/v1/clubs/{club_slug}/posts/          (2.5)
+/api/v1/clubs/{club_slug}/pages/
+/api/v1/clubs/{club_slug}/posts/
 ```
 
 The club slug is the explicit tenant boundary. A club-scoped collection must
@@ -86,6 +86,49 @@ The race in the URL owns the collection: creates take their race from the URL
 club resolves to 404. The exact upload/download paths and offline semantics
 beyond the results collection remain owned by 2.6.
 
+## Content pages and posts (2.5)
+
+Club content follows the club-prefixed rule and is addressed by slug, so the
+Astro site can build URLs from content alone:
+
+```text
+GET    /api/v1/clubs/{club_slug}/pages/
+POST   /api/v1/clubs/{club_slug}/pages/
+GET    /api/v1/clubs/{club_slug}/pages/{slug}/
+PATCH  /api/v1/clubs/{club_slug}/pages/{slug}/
+DELETE /api/v1/clubs/{club_slug}/pages/{slug}/
+(same shape for /posts/)
+```
+
+Site-wide pages have no owning club (`club_id` is null) and live in a flat
+collection:
+
+```text
+GET  /api/v1/pages/
+GET  /api/v1/pages/{slug}/
+POST/PATCH/DELETE (superuser only)
+```
+
+- `content` is raw Markdown, returned verbatim; rendering and HTML sanitising
+  belong to the presentation layer (Astro, 5.2).
+- Visibility: the public sees only `status=published` content whose
+  `published_at` is not in the future; drafts and scheduled content are absent
+  from lists and 404 on detail. Officials of the URL club (and superusers) see
+  everything, and can filter with `?status=draft`. Global-page drafts are
+  visible to superusers only.
+- `published_at` is set automatically the first time content is saved as
+  published, or may be supplied to schedule it.
+- Slugs are unique per owner (per club, or among global pages); the same slug
+  may exist in several clubs and globally. A slug may be omitted on create and
+  is derived from the title.
+- Writes: club content is written by officials of the URL club; the owning club
+  comes from the URL and a post's `author` is the requesting user — neither is
+  accepted from the payload. Responses expose `author_name`, not a user ID.
+- `featured_image` is a URL string; media upload is a later concern (4.6).
+- Posts are listed newest first; there is no global cross-club post feed in v1.
+- Django flatpages remain in place until a follow-up migrates them into global
+  and club pages.
+
 ## Member portal
 
 Member resources are user-scoped rather than club-prefixed:
@@ -127,8 +170,8 @@ The domain inventory is complete for planning purposes:
 - **2.2 contract:** clubs, racecourses, races, riders, race results,
   pointscores, club roles, user roles, users/auth/sessions, and the public/member
   URL rules above.
-- **2.5 implementation:** content pages and posts, using the same club-prefixed
-  public collection rule.
+- **2.5 implementation (landed 2026-12):** content pages and posts, using the
+  same club-prefixed public collection rule plus flat site-wide pages.
 - **2.6 implementation:** race-day upload/download contract and offline
   behaviour.
 - **Deferred:** memberships and provider-backed verification remain deferred as

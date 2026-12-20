@@ -16,6 +16,7 @@ def api_root(request, format=None):
             "clubs": reverse("v1:club-list", request=request, format=format),
             "race_courses": reverse("v1:race-course-list", request=request, format=format),
             "riders": reverse("v1:rider-list", request=request, format=format),
+            "pages": reverse("v1:page-list", request=request, format=format),
             "club_roles": reverse("v1:club-role-list", request=request, format=format),
             "auth_token": reverse("v1:auth-token-obtain", request=request, format=format),
             "auth_refresh": reverse("v1:auth-token-refresh", request=request, format=format),

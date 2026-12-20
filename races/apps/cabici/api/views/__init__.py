@@ -18,6 +18,7 @@ from .auth import (
 )
 from .base import ClubScopedViewSet, ReadWriteSerializerMixin, read_responses
 from .club import ClubRoleViewSet, ClubViewSet, RaceCourseViewSet
+from .content import ClubContentViewSet, ContentPageViewSet, GlobalContentPageViewSet, PostViewSet
 from .membership import UserRoleViewSet
 from .pointscore import PointScoreViewSet
 from .race import RaceViewSet
@@ -38,6 +39,10 @@ __all__ = [
     "PointScoreViewSet",
     "RaceResultViewSet",
     "UserRoleViewSet",
+    "ClubContentViewSet",
+    "ContentPageViewSet",
+    "PostViewSet",
+    "GlobalContentPageViewSet",
     "AUTH_REQUIRED_SCHEMES",
     "REFRESH_COOKIE_NAME",
     "REFRESH_COOKIE_PATH",

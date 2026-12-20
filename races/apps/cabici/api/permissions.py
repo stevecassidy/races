@@ -3,7 +3,18 @@
 from django.contrib.auth.models import AnonymousUser
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
-from races.apps.cabici.models import Club, ClubRole, PointScore, Race, RaceCourse, RaceResult, Rider, UserRole
+from races.apps.cabici.models import (
+    Club,
+    ClubRole,
+    ContentPage,
+    PointScore,
+    Post,
+    Race,
+    RaceCourse,
+    RaceResult,
+    Rider,
+    UserRole,
+)
 
 
 def user_is_club_official(user, club=None) -> bool:
@@ -33,7 +44,11 @@ def user_is_club_official(user, club=None) -> bool:
 def club_for_object(obj):
     """Return the owning club for an API object, if it has one."""
 
-    if isinstance(obj, (Race, PointScore, UserRole)):
+    if isinstance(obj, (Race, PointScore, UserRole, Post)):
+        return obj.club
+    if isinstance(obj, ContentPage):
+        # null for global pages, which are written by superusers only
+        # (SuperuserWritePermission), never by club officials
         return obj.club
     if isinstance(obj, Rider):
         # Rider identity/details are global. Club-specific membership status is
@@ -90,3 +105,18 @@ class ClubOfficialPermission(BasePermission):
             return False
 
         return user_is_club_official(request.user, owner)
+
+
+class SuperuserWritePermission(BasePermission):
+    """Allow reads publicly and writes only to superusers.
+
+    Used for site-wide resources that belong to no club, such as global
+    content pages.
+    """
+
+    message = "Only a site administrator may make this change."
+
+    def has_permission(self, request, view) -> bool:
+        if request.method in SAFE_METHODS:
+            return True
+        return bool(getattr(request.user, "is_superuser", False))

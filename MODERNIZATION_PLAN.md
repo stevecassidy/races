@@ -531,7 +531,8 @@ Decisions:
   config
 - **Flatpages need a decision:** `FlatpageFallbackMiddleware` + the `/` flatpage
   back the current home page; with `/` owned by `apps/manage`, expose pages as
-  a resource (2.5) or reorder the middleware
+  a resource (2.5 — the `ContentPage` resource has landed; the data migration
+  and middleware removal are a follow-up) or reorder the middleware
 
 **Status:** JWT foundation, register/reset/profile endpoints, logout + refresh
 hardening, cookie storage and the CORS deletion have all landed; the v1 `/me/`
@@ -606,13 +607,17 @@ news posts, authored in the management app and rendered by Astro. This slice
 adds the models and endpoints; the editor UI is 4.6 and the rendering 5.2.
 
 - `ContentPage`: `club` (FK, nullable for global pages), `slug`, `title`,
-  `content` (Markdown), `status` (`draft`/`published`), timestamps,
-  `unique_together = [("club", "slug")]` — the successor to Django flatpages
-  (see 2.3 flatpage disposition)
-- `Post`: same plus `excerpt`, `featured_image`, `author`
-- Public read endpoints (`GET /api/v1/pages/`, `GET /api/v1/pages/<club>/<slug>/`,
-  `GET /api/v1/posts/`, `GET /api/v1/posts/<slug>/`), drafts hidden; writes
-  club-official only (C3)
+  `content` (Markdown), `status` (`draft`/`published`), timestamps; slug unique
+  per club and among global pages — the successor to Django flatpages (see 2.3
+  flatpage disposition)
+- `Post`: same plus `excerpt`, `featured_image` (URL), `author` (request user)
+- Club-prefixed, slug-addressed endpoints (`/api/v1/clubs/<club>/pages/<slug>/`,
+  `/api/v1/clubs/<club>/posts/<slug>/`) plus flat site-wide pages
+  (`/api/v1/pages/<slug>/`); drafts and scheduled content hidden from the
+  public; writes club-official only (C3), global pages superuser only
+
+**Status (2026-12):** models, admin and endpoints landed. The flatpage data
+migration is a follow-up; the editor (4.6) and rendering (5.2) remain.
 
 See [checklist 2.5](MODERNIZATION_CHECKLIST.md) for the task list.
 
@@ -1057,7 +1062,8 @@ As of 2026-12-15 the open backend work is: 2.2 public/member endpoint design,
 2.3 remaining auth defects and allauth SPA links, 2.4 remaining resource
 ViewSets (club scoping, pagination, the serializer split and the
 `api/{filters,serializers,views}` package split landed; the explicit URL map
-is the routing decision — no `DefaultRouter`), then 2.5–2.8;
+is the routing decision — no `DefaultRouter`), the 2.5 flatpage migration
+(the content models and endpoints landed), then 2.6–2.8;
 the pre-deploy `checkconstraints` run against a production copy is the one
 operational item carried from 2.1.
 
