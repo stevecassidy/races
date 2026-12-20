@@ -529,10 +529,9 @@ Decisions:
 - **allauth links must resolve into the SPA:** password reset and email
   confirmation are absolute template links today; needs allauth URL/adapter
   config
-- **Flatpages need a decision:** `FlatpageFallbackMiddleware` + the `/` flatpage
-  back the current home page; with `/` owned by `apps/manage`, expose pages as
-  a resource (2.5 — the `ContentPage` resource has landed; the data migration
-  and middleware removal are a follow-up) or reorder the middleware
+- **Flatpages removed (2026-12):** the backend is API-only, so the `/` flatpage
+  home page was dropped rather than ported; `/` redirects to the v1 API root
+  and club/site content lives in the 2.5 `ContentPage` resource
 
 **Status:** JWT foundation, register/reset/profile endpoints, logout + refresh
 hardening, cookie storage and the CORS deletion have all landed; the v1 `/me/`
@@ -616,8 +615,8 @@ adds the models and endpoints; the editor UI is 4.6 and the rendering 5.2.
   (`/api/v1/pages/<slug>/`); drafts and scheduled content hidden from the
   public; writes club-official only (C3), global pages superuser only
 
-**Status (2026-12):** models, admin and endpoints landed. The flatpage data
-migration is a follow-up; the editor (4.6) and rendering (5.2) remain.
+**Status (2026-12):** models, admin and endpoints landed; Django flatpages
+removed outright (nothing ported). The editor (4.6) and rendering (5.2) remain.
 
 See [checklist 2.5](MODERNIZATION_CHECKLIST.md) for the task list.
 
@@ -862,7 +861,7 @@ already deleted from this branch by then (2.8).
 
 **Template cleanup (post-cutover, checklist 6.4):** remove all Django templates,
 the 3.3 MB of Bootstrap/jQuery static assets, template URL patterns and views,
-`HomePage` and the flatpages middleware; keep the bare minimum of `TEMPLATES`
+(`HomePage` and the flatpages middleware are already gone, 2.5); keep the bare minimum of `TEMPLATES`
 for admin/allauth. Reachability analysis from Phase 1: `races/templates/` (a
 `TEMPLATES DIRS` entry) shadows same-named files in
 `races/apps/cabici/templates/`, so the app copies of the pinax-era
@@ -1062,8 +1061,8 @@ As of 2026-12-15 the open backend work is: 2.2 public/member endpoint design,
 2.3 remaining auth defects and allauth SPA links, 2.4 remaining resource
 ViewSets (club scoping, pagination, the serializer split and the
 `api/{filters,serializers,views}` package split landed; the explicit URL map
-is the routing decision — no `DefaultRouter`), the 2.5 flatpage migration
-(the content models and endpoints landed), then 2.6–2.8;
+is the routing decision — no `DefaultRouter`), then 2.6–2.8 (2.5 content API and flatpage removal
+landed);
 the pre-deploy `checkconstraints` run against a production copy is the one
 operational item carried from 2.1.
 

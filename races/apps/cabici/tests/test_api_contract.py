@@ -254,3 +254,11 @@ class V1ContractTests(APITestCase):
 
         logout_security = schema["paths"]["/api/v1/auth/logout/"]["post"]["security"]
         self.assertIn("jwtAuth", logout_security)
+
+
+class SiteRootTests(APITestCase):
+    def test_site_root_redirects_to_the_v1_api(self):
+        response = self.client.get("/")
+
+        self.assertEqual(302, response.status_code)
+        self.assertEqual("/api/v1/", response["Location"])

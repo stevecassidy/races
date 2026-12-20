@@ -14,12 +14,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from django.urls import path
+from django.urls import path, reverse_lazy
+from django.views.generic import RedirectView
 
-from races.apps.cabici import legacy_api, views
+from races.apps.cabici import legacy_api
 
 urlpatterns = [
-    path("", views.HomePage.as_view(), name="home"),
+    # The backend is API-only: the site root points at the browsable v1 API.
+    # Temporary (302) so the root can be repurposed without stale browser caches.
+    path("", RedirectView.as_view(url=reverse_lazy("v1:api-v1-root"), permanent=False), name="home"),
     # Legacy API paths remain available while the contract-first v1 API is developed.
     path("api/", legacy_api.api_root),
     path("api/token-auth/", legacy_api.CustomAuthToken.as_view()),

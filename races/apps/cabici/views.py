@@ -13,38 +13,12 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import datetime
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import AccessMixin
-from django.contrib.flatpages.models import FlatPage
 from django.utils.decorators import method_decorator
-from django.views.generic import ListView
 
-from races.apps.cabici.models import Club, Race
-
-
-class HomePage(ListView):
-    model = Race
-    template_name = "index.html"
-
-    def get_queryset(self):
-        # show the races for the next week
-        startdate = datetime.date.today()
-        enddate = startdate + datetime.timedelta(days=14)
-        return Race.objects.filter(date__gte=startdate, date__lt=enddate, status__exact="p")
-
-    def get_context_data(self, **kwargs):
-
-        context = super().get_context_data(**kwargs)
-        pages = FlatPage.objects.filter(url="/")
-        if len(pages) == 1:
-            context["page"] = pages[0]
-        else:
-            context["page"] = {
-                "title": "Content",
-            }
-        return context
+from races.apps.cabici.models import Club
 
 
 class ClubOfficialRequiredMixin(AccessMixin):
