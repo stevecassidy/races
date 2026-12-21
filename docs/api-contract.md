@@ -126,8 +126,8 @@ POST/PATCH/DELETE (superuser only)
   accepted from the payload. Responses expose `author_name`, not a user ID.
 - `featured_image` is a URL string; media upload is a later concern (4.6).
 - Posts are listed newest first; there is no global cross-club post feed in v1.
-- Django flatpages remain in place until a follow-up migrates them into global
-  and club pages.
+- Django flatpages have been removed; there is no server-rendered home page.
+  `GET /` redirects (302) to `/api/v1/`.
 
 ## Member portal
 

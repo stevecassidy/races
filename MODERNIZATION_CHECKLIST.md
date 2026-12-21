@@ -367,8 +367,10 @@ races/apps/cabici/
   - Public reads see published content only; officials of the URL club (and
     superusers) also see drafts/scheduled content; writes club officials only
 - [x] Admin registration for pages and posts
-- [ ] Migrate Django flatpages into global/club `ContentPage`s and retire
-  `FlatpageFallbackMiddleware` (follow-up; see 2.3 flatpage disposition)
+- [x] Django flatpages removed (2026-12): the only remaining flatpage was the
+  old home page, so nothing was ported. The app, middleware, `HomePage` view
+  and templates are gone, migration `0026` drops the flatpage tables, and `/`
+  now redirects (302) to the browsable v1 API root
 - [ ] Management app gets a Markdown editor for pages/posts (4.6)
 - [ ] Astro renders Markdown (server-side or at build time, 5.2) — and
   sanitises the rendered HTML
@@ -641,8 +643,8 @@ MUI). Deployed per-club, cross-origin, one build deployed N times with
 - [ ] Remove all Django templates; remove `TEMPLATES` config (except the bare
   minimum for admin/allauth)
 - [ ] Remove jQuery/Bootstrap static assets (3.3 MB under `cabici/static/`)
-- [ ] Remove template URL patterns and template views; remove `HomePage`,
-  flatpages middleware (replaced by the Content API / Astro)
+- [ ] Remove template URL patterns and template views (`HomePage` and the
+  flatpages middleware already removed in 2.5)
 - [ ] Update `INSTALLED_APPS`
 - [ ] Decide `forms.py` (port or delete — nothing imports it since Phase 1)
 
