@@ -2,7 +2,8 @@
 
 Club-owned collections are nested under the owning club (``/clubs/<slug>/...``)
 so the tenant boundary is structural, not a filter parameter. Global
-catalogues (clubs, racecourses, club roles) keep flat routes. The OpenAPI
+catalogues (clubs, racecourses, club roles, riders) and site-wide content
+pages keep flat routes. The OpenAPI
 schema documents the full shape; see ``docs/api-contract.md``.
 """
 
@@ -20,7 +21,10 @@ from races.apps.cabici.api.views import (
     AuthTokenRefreshView,
     ClubRoleViewSet,
     ClubViewSet,
+    ContentPageViewSet,
+    GlobalContentPageViewSet,
     PointScoreViewSet,
+    PostViewSet,
     RaceCourseViewSet,
     RaceResultViewSet,
     RaceViewSet,
@@ -68,6 +72,14 @@ urlpatterns = [
         ClubRoleViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
         name="club-role-detail",
     ),
+    path("pages/", GlobalContentPageViewSet.as_view({"get": "list", "post": "create"}), name="page-list"),
+    path(
+        "pages/<slug:slug>/",
+        GlobalContentPageViewSet.as_view(
+            {"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}
+        ),
+        name="page-detail",
+    ),
     # club-scoped collections
     path("clubs/<str:club_slug>/races/", RaceViewSet.as_view({"get": "list", "post": "create"}), name="race-list"),
     path(
@@ -109,5 +121,23 @@ urlpatterns = [
         "clubs/<str:club_slug>/user-roles/<int:pk>/",
         UserRoleViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
         name="user-role-detail",
+    ),
+    path(
+        "clubs/<str:club_slug>/pages/",
+        ContentPageViewSet.as_view({"get": "list", "post": "create"}),
+        name="club-page-list",
+    ),
+    path(
+        "clubs/<str:club_slug>/pages/<slug:slug>/",
+        ContentPageViewSet.as_view(
+            {"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}
+        ),
+        name="club-page-detail",
+    ),
+    path("clubs/<str:club_slug>/posts/", PostViewSet.as_view({"get": "list", "post": "create"}), name="post-list"),
+    path(
+        "clubs/<str:club_slug>/posts/<slug:slug>/",
+        PostViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
+        name="post-detail",
     ),
 ]

@@ -347,22 +347,31 @@ races/apps/cabici/
 
 ### 2.5 Content Management API (New)
 
-- [ ] `ContentPage` model:
+- [x] `ContentPage` model (2026-12):
   - `club` (FK, nullable for global pages)
   - `slug`, `title`, `content` (Markdown)
   - `status` (`draft` / `published`)
-  - `created_at`, `updated_at`, `published_at`
-  - `unique_together = [("club", "slug")]`
-- [ ] `Post` model:
-  - Same fields as ContentPage plus `excerpt`, `featured_image`, `author`
-- [ ] Endpoints:
-  - `GET /api/v1/pages/` — list published (public)
-  - `GET /api/v1/pages/<club>/<slug>/` — get page (public)
-  - `GET /api/v1/posts/` — list published with pagination (public)
-  - `GET /api/v1/posts/<slug>/` — get post (public)
-  - Write endpoints: club officials only
+  - `created_at`, `updated_at`, `published_at` (auto-set on first publish;
+    a future value schedules the content)
+  - slug unique per club, and among global pages (conditional unique
+    constraints, since `unique_together` does not constrain NULL clubs)
+- [x] `Post` model: same fields (club required) plus `excerpt`,
+  `featured_image` (URL string; uploads deferred to 4.6), `author` (FK to
+  User, set from the request)
+- [x] Endpoints, club-prefixed per [`docs/api-contract.md`](docs/api-contract.md):
+  - `GET/POST /api/v1/clubs/<club>/pages/`, `GET/PATCH/DELETE .../pages/<slug>/`
+  - `GET/POST /api/v1/clubs/<club>/posts/`, `GET/PATCH/DELETE .../posts/<slug>/`
+    (paginated, newest first)
+  - `GET /api/v1/pages/`, `GET /api/v1/pages/<slug>/` — site-wide pages;
+    writes superuser only
+  - Public reads see published content only; officials of the URL club (and
+    superusers) also see drafts/scheduled content; writes club officials only
+- [x] Admin registration for pages and posts
+- [ ] Migrate Django flatpages into global/club `ContentPage`s and retire
+  `FlatpageFallbackMiddleware` (follow-up; see 2.3 flatpage disposition)
 - [ ] Management app gets a Markdown editor for pages/posts (4.6)
-- [ ] Astro renders Markdown (server-side or at build time, 5.2)
+- [ ] Astro renders Markdown (server-side or at build time, 5.2) — and
+  sanitises the rendered HTML
 
 ### 2.6 Race-Day Contract Implementation
 

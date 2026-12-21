@@ -25,6 +25,7 @@ class V1ContractTests(APITestCase):
         self.assertIn("club_roles", payload)
         self.assertIn("race_courses", payload)
         self.assertIn("riders", payload)
+        self.assertIn("pages", payload)
         self.assertIn("auth_token", payload)
         self.assertIn("auth_refresh", payload)
         self.assertIn("auth_logout", payload)

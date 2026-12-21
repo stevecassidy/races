@@ -716,3 +716,86 @@ class PointscoreTally(models.Model):
         self._add_reason(points, reason)
         self.eventcount += 1
         self.save()
+
+
+class ContentStatus(models.TextChoices):
+    DRAFT = "draft", "Draft"
+    PUBLISHED = "published", "Published"
+
+
+class PublishedContentQuerySet(models.QuerySet):
+    def published(self):
+        """Content visible to the public: published, and not scheduled for later."""
+
+        return self.filter(status=ContentStatus.PUBLISHED, published_at__lte=timezone.now())
+
+
+class ContentBase(models.Model):
+    """Club-editable Markdown content for the Astro site (2.5).
+
+    ``content`` is stored as raw Markdown and returned verbatim by the API;
+    rendering (and HTML sanitising) is the presentation layer's job.
+    """
+
+    slug = models.SlugField(max_length=100)
+    title = models.CharField(max_length=200)
+    content = models.TextField(blank=True, help_text="Markdown")
+    status = models.CharField(max_length=10, choices=ContentStatus.choices, default=ContentStatus.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_at = models.DateTimeField(
+        null=True, blank=True, help_text="When the content goes public; defaults to the moment it is published."
+    )
+
+    objects = PublishedContentQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.title
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.title)[:100]
+        if self.status == ContentStatus.PUBLISHED and self.published_at is None:
+            self.published_at = timezone.now()
+        super().save(*args, **kwargs)
+
+
+class ContentPage(ContentBase):
+    """A content page; ``club`` is null for site-wide (global) pages.
+
+    The successor to django.contrib.flatpages.
+    """
+
+    club = models.ForeignKey(Club, null=True, blank=True, on_delete=models.CASCADE, related_name="pages")
+
+    class Meta:
+        ordering = ["title"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["club", "slug"], condition=models.Q(club__isnull=False), name="cabici_page_club_slug_uniq"
+            ),
+            models.UniqueConstraint(
+                fields=["slug"], condition=models.Q(club__isnull=True), name="cabici_page_global_slug_uniq"
+            ),
+        ]
+
+
+class Post(ContentBase):
+    """A club news post."""
+
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name="posts")
+    excerpt = models.TextField(blank=True)
+    featured_image = models.URLField(max_length=500, blank=True)
+    author = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="posts")
+
+    class Meta:
+        ordering = ["-published_at", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["club", "slug"], name="cabici_post_club_slug_uniq"),
+        ]
+        indexes = [
+            models.Index(fields=["club", "status", "-published_at"], name="cabici_post_listing_idx"),
+        ]

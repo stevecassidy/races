@@ -8,6 +8,7 @@ from .auth import (
     AuthRegisterSerializer,
 )
 from .club import ClubSerializer, ClubWriteSerializer
+from .content import ContentPageSerializer, ContentPageWriteSerializer, PostSerializer, PostWriteSerializer
 from .pointscore import PointScoreSerializer, PointScoreWriteSerializer
 from .race import RaceSerializer, RaceWriteSerializer
 from .racecourse import RaceCourseSerializer, RaceCourseWriteSerializer
@@ -37,4 +38,8 @@ __all__ = [
     "AuthPasswordResetRequestSerializer",
     "AuthPasswordResetConfirmSerializer",
     "AuthLogoutSerializer",
+    "ContentPageSerializer",
+    "ContentPageWriteSerializer",
+    "PostSerializer",
+    "PostWriteSerializer",
 ]

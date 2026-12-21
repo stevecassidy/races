@@ -28,7 +28,9 @@ from races.apps.cabici.models import (
     Club,
     ClubGrade,
     ClubRole,
+    ContentPage,
     PointScore,
+    Post,
     Race,
     RaceCourse,
     RaceResult,
@@ -131,3 +133,20 @@ class RaceResultAdmin(admin.ModelAdmin):
 
 
 admin.site.register(RaceResult, RaceResultAdmin)
+
+
+@admin.register(ContentPage)
+class ContentPageAdmin(admin.ModelAdmin):
+    list_display = ("title", "club", "slug", "status", "published_at", "updated_at")
+    list_filter = ("status", "club")
+    search_fields = ("title", "slug", "content")
+    prepopulated_fields = {"slug": ("title",)}
+
+
+@admin.register(Post)
+class PostAdmin(admin.ModelAdmin):
+    list_display = ("title", "club", "slug", "status", "author", "published_at")
+    list_filter = ("status", "club")
+    search_fields = ("title", "slug", "excerpt", "content")
+    prepopulated_fields = {"slug": ("title",)}
+    raw_id_fields = ("author",)
