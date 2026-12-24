@@ -259,14 +259,17 @@ briefing corrected their severity:
   `"y"` while **both** clients send a boolean, so in-race grade changes have
   never applied in production. **Fixed in 2.1.**
 - **D3's server half is real regardless of client:** the upload endpoint had no
-  permission class and no transaction. **Fixed in 2.1**; the explicit overwrite
-  contract waits for 2.6.
-- **A8 is membership work now deferred pending the provider spec:** the React
-  app already ships a complete manual at-the-track membership verification flow
-  sending `verifiedMemberDate`, and the server ignores it entirely. With
-  AusCycling polling withdrawn, production has **no verification at all**. The
-  owner has decided there is no authoritative source to build against yet
-  (2026-10-21), so it waits (2.1, deferred block).
+  permission class and no transaction. **Fixed in 2.1**; 2.6 settles the
+  overwrite contract: every upload replaces the race's results (repeat saves are
+  the point), and the client confirms before overwriting results it did not
+  produce.
+- **A8 is now part of 2.6:** the React app already ships a manual at-the-track
+  membership verification flow sending `verifiedMemberDate`, and the server
+  ignores it entirely. With the AusCycling categories and the JustGo import
+  merged from `master`, there is now a membership model to verify against, so
+  (owner decision, 2026-12) the race-day upload carries a verified membership
+  (client-chosen category + expiry) and stamps it `last_validated` with
+  `source = raceday`. Provider-API verification stays deferred.
 
 This is also why the API is contract-first with a **generated** client:
 hand-maintained wire formats across two repos, with every layer mocking the layer
@@ -391,8 +394,9 @@ top of the earlier slices (`fix/phase2.1-pointscore-config`,
       serializer now exposes `grade_change` as `grade != usual_grade` so a
       download no longer resets it to `false`
 
-**Membership — deferred pending the AusCycling provider spec (2026-10-21):**
-the whole verification track is deferred (A8, membership as a resource,
+**Membership — partly deferred pending the AusCycling provider spec
+(2026-10-21; revised 2026-12):** race-day verification (A8) is now in 2.6 —
+see the contract. Still deferred: membership as a resource,
 `Rider.current_membership`/C10, verification semantics). With no authoritative
 source of membership data there is nothing to verify against, so building the
 storage and API now risks rework when the provider's data model lands. Settled
@@ -624,25 +628,42 @@ See [checklist 2.5](MODERNIZATION_CHECKLIST.md) for the task list.
 
 The race-day upload/download path, designed cleanly for the rebuilt apps — the
 whole stack cuts over together (Phase 6), so there is no legacy shape to
-preserve.
+preserve. **Contract:** [`docs/api-contract.md` § Race-day
+contract](docs/api-contract.md#race-day-contract-26) (designed 2026-12).
+Owner decisions (2026-12): club-prefixed paths; uploads always overwrite;
+membership verification in the upload with a client-chosen category;
+tombstones for deleted riders.
 
-- **Upload endpoint** `POST /api/v1/races/<id>/results/upload/`: atomic,
-  row-locked, permissioned — the service half already landed in 2.1
-  (`services/results.py`, D3 server half); clean contract only (`newriders[]`
-  native); returns `ridermap`, `errors[]`, `deleted`, `created`
-- **Download endpoint** `GET /api/v1/races/<id>/entries/`: entries keyed by
-  `riderid` (not display string), `grade_change` as `grade != usual_grade`
-- **Delta sync** re-expressed as `?updated_after=<iso8601>` while preserving the
-  offline contract: full paginated load + `localStorage` cache + merge by
-  `rider.id` is load-bearing at a velodrome with poor reception; must not
-  silently drop deleted riders
-- **Explicit overwrite contract** (confirmation flag or `If-Match`) — no legacy
-  client constrains it, so it is part of the new endpoint from the start
+- **Upload endpoint** `POST /api/v1/clubs/<slug>/races/<id>/results/upload/`:
+  atomic, row-locked, club-official only — the service half landed in 2.1
+  (`services/results.py`); typed payload with `newriders[]` (idempotent by
+  name + licence), `updatedriders[]` and `entries[]`; returns `ridermap`,
+  coded `errors[]`, `deleted`, `created`, `results_count`,
+  `results_uploaded_at`
+- **Overwrite:** every upload replaces the race's results so officials can
+  save repeatedly; the client warns and confirms (from `results_count` /
+  `results_uploaded_at`) before overwriting results it did not produce
+- **Race-day membership verification (A8):** a rider record may carry
+  `membership {category, date, club_slug?}`; the server updates or creates the
+  membership, sets `last_validated` and `source = raceday`
+- **Download endpoint** `GET /api/v1/clubs/<slug>/races/<id>/entries/`:
+  entries keyed by `rider_id`, `grade_change` derived, plus
+  `results_count` / `results_uploaded_at`
+- **Rider sync feed** `GET /api/v1/riders/sync/?updated_after=<iso8601>`:
+  cursor-paginated by `(updated, id)`, full rider shape incl. grades and
+  current membership, `server_time` watermark, tombstones for deleted/merged
+  riders (`410` past retention); replaces `?changed=` on `/riders/`
+- **Model changes:** `Race.results_uploaded_at`, `Membership.source`,
+  `RiderTombstone`
 - Client-side D1/D2/D4 fixes and HTTP-boundary regression tests land with the
   vendoring (4.7)
 
+**Delivery:** three PRs — (1) contract doc, (2) upload + download +
+membership verification, (3) rider sync feed + tombstones.
+
 **Success Criteria:** race-day operations served by `api/views/results.py` (not
-the legacy module); offline behaviour preserved.
+the legacy module); offline behaviour preserved; repeat uploads idempotent;
+every contract rule covered by an HTTP-level test.
 
 ### 2.7 API Documentation
 
