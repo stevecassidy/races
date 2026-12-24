@@ -210,9 +210,9 @@ service slices.
       sizes, promotion windows, tallies) into a handful of queries with a
       query-count regression test; `Club.statistics()` returns counts only
       (PR #33)
-- [ ] **Membership — DEFERRED (owner decision, 2026-10-21), pending the
-      AusCycling provider spec.** Deferred together: **A8**
-      (`member_category` / `verifiedMemberDate` on upload), membership as a
+- [ ] **Membership — partly DEFERRED (owner decision, 2026-10-21; revised
+      2026-12), pending the AusCycling provider spec.** **A8** (race-day
+      verification on upload) moved to 2.6. Still deferred: membership as a
       resource, `Rider.current_membership` (**C10**), and the verification
       semantics. Settled and staying: the `Ride`/`Club`/`Race` categories (A2).
       When the spec lands: capture the provider category set, define the
@@ -227,7 +227,8 @@ service slices.
   results, pointscores, pointscore tallies, users/auth/sessions, and content
   pages/posts. Membership/provider verification remains deferred as one track;
   pages/posts are owned by 2.5.
-- [ ] Design race-day upload/download contract (see 2.6)
+- [x] Design race-day upload/download contract (see 2.6) —
+  [`docs/api-contract.md` § Race-day contract](docs/api-contract.md#race-day-contract-26)
 - [x] Design public read endpoints in [`docs/api-contract.md`](docs/api-contract.md):
   club-owned collections use `/clubs/<slug>/...` in v1; the global `/races/`
   collection is deliberately deferred, not promised. Clubs remain available
@@ -380,20 +381,36 @@ races/apps/cabici/
 No legacy shape to preserve — the whole stack (new API + rebuilt apps) cuts
 over together; the deployed client keeps being served by `master` until then.
 
-- [ ] Upload endpoint: `POST /api/v1/races/<id>/results/upload/`
-  - Atomic, row-locked, permissioned (club official) — the service half already
-    lands in `services/results.py` (2.1/C2)
-  - Clean contract only (`newriders[]` native)
-  - Returns `ridermap`, `errors[]`, `deleted`, `created`
-- [ ] Download endpoint: `GET /api/v1/races/<id>/entries/`
-  - Returns entries with `riderid` (not display string)
-  - Includes `grade_change` as `grade != usual_grade`
-- [ ] Delta sync endpoint: `GET /api/v1/riders/?updated_after=<iso8601>`
-  - Preserves pagination, stable IDs, does not silently drop deleted riders
-  - (v1 currently serves `?changed=<unix>`; the rename must keep the offline
-    contract load-bearing at the velodrome)
-- [ ] Explicit overwrite contract (confirmation flag or `If-Match`) — no legacy
-  client constrains it, so it is part of the new endpoint from the start
+- [x] Contract designed (PR 1, 2026-12):
+  [`docs/api-contract.md` § Race-day contract](docs/api-contract.md#race-day-contract-26).
+  Owner decisions: club-prefixed paths; uploads always overwrite (repeat saves)
+  with a client-side confirmation; membership verification in the upload with a
+  client-chosen category, stamping `last_validated` and `source`; tombstones
+  for deleted riders
+- [ ] Model changes (migration): `Race.results_uploaded_at`,
+  `Membership.source` (`import`/`raceday`/`manual`, backfilled),
+  `RiderTombstone` + `post_delete` signal; `mergeriders` records `replaced_by`;
+  JustGo import sets `source = import`
+- [ ] Upload endpoint (PR 2):
+  `POST /api/v1/clubs/<slug>/races/<id>/results/upload/`
+  - Atomic, row-locked, club official of the race's club
+  - Typed serializer: `newriders[]` (`temp_id`, idempotent by name+licence),
+    `updatedriders[]`, `entries[]`; malformed payload is a 400, nothing changed
+  - Membership verification: update/create by (club, expiry year), set
+    `last_validated`, `source = raceday`
+  - Sets `results_uploaded_at`; re-tallies pointscores in the transaction
+  - Returns `ridermap`, coded `errors[]` with `ref`, `deleted`, `created`,
+    `results_count`, `results_uploaded_at`
+- [ ] Download endpoint (PR 2): `GET /api/v1/clubs/<slug>/races/<id>/entries/`
+  - Unpaginated; entries keyed by `rider_id`; `grade_change` derived
+  - `results_count` / `results_uploaded_at` for the client overwrite warning
+- [ ] Rider sync feed (PR 3): `GET /api/v1/riders/sync/?updated_after=<iso8601>`
+  - Club officials only; cursor pagination on `(updated, id)`; `server_time`
+    watermark; full race-day rider shape (names, club slug, grades, current
+    membership)
+  - Tombstones (with `replaced_by`) on delta responses; `410` past 400-day
+    retention
+  - Remove `?changed=` from `GET /riders/`
 - [ ] Legacy `api.py` + DRF token auth deleted on this branch once the new API
   covers the surface (2.8); production keeps the `master` copy until cutover
 - [ ] Client-side fixes on vendoring (4.7): **D1** (`newriders` vs `riders`),

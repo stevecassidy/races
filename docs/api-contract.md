@@ -83,8 +83,255 @@ POST /api/v1/clubs/{club_slug}/races/{race_id}/results/
 
 The race in the URL owns the collection: creates take their race from the URL
 (a payload that disagrees with the URL is a 400), and a race ID from another
-club resolves to 404. The exact upload/download paths and offline semantics
-beyond the results collection remain owned by 2.6.
+club resolves to 404. The race-day upload/download paths and offline semantics
+are specified in [Race-day contract (2.6)](#race-day-contract-26) below.
+
+## Race-day contract (2.6)
+
+Status: designed 2026-12; implementation tracked in checklist 2.6.
+
+The race-day app (`apps/raceday`, vendored in 4.7) works offline at the track:
+it caches every rider locally, records entries and results on a tablet, and
+uploads the whole race when it has a connection. Three endpoints serve it:
+
+```text
+GET  /api/v1/clubs/{club_slug}/races/{race_id}/entries/         download
+POST /api/v1/clubs/{club_slug}/races/{race_id}/results/upload/  upload
+GET  /api/v1/riders/sync/                                       rider cache
+```
+
+The club and race come from the URL, as everywhere else: an unknown slug or a
+race owned by another club is a 404, and there is no `race` key in any payload.
+
+### Overwrite semantics
+
+**An upload replaces every result for the race.** This is deliberate: officials
+save repeatedly during and after a race to be sure the results reach the
+server, so a re-upload must always succeed and must leave the race in the
+state of the latest payload. There is no version check, `If-Match` or
+confirmation flag on the server.
+
+Protection against clobbering results uploaded from another device is a
+**client confirmation**: the download and the upload response both carry
+`results_count` and `results_uploaded_at`, and the client warns ("this race
+already has 42 results, uploaded at 10:14 — overwrite?") before the first
+upload from a device whose local copy was not downloaded from, or last
+uploaded to, that state. Subsequent saves from the same device do not ask.
+
+Repeat uploads are safe even if a response is lost: new-rider creation is
+idempotent (see below), so resending the same temporary rider IDs does not
+create duplicate riders.
+
+### Download: `GET .../races/{race_id}/entries/`
+
+Open read, like the results collection. Not paginated — one race's entries are
+small and the client needs them in one response to work offline.
+
+```json
+{
+  "race_id": 3637,
+  "results_count": 42,
+  "results_uploaded_at": "2026-12-20T10:14:03Z",
+  "entries": [
+    {
+      "rider_id": 1712,
+      "rider_name": "Jane Rider",
+      "club_slug": "WaratahMastersCC",
+      "grade": "B",
+      "usual_grade": "C",
+      "grade_change": true,
+      "number": 14,
+      "place": 2,
+      "dnf": false
+    }
+  ]
+}
+```
+
+- `rider_id` is `Rider.id`, the only rider identifier (fixes D2: entries are
+  never keyed by a display string). `rider_name` is display only.
+- `grade_change` is derived as `usual_grade != "" and grade != usual_grade`,
+  so a download/upload round trip preserves it.
+- `number` and `place` are integers or `null` (no bib / not placed).
+- `results_uploaded_at` is `null` for a race that has never had an upload.
+
+### Upload: `POST .../races/{race_id}/results/upload/`
+
+Requires a club official of the race's club (or a superuser); others get
+401/403. Runs as one transaction holding a row lock on the race, so concurrent
+uploads serialise and a rejected upload changes nothing.
+
+```json
+{
+  "newriders": [
+    {
+      "temp_id": "ID1",
+      "first_name": "Sam",
+      "last_name": "Visitor",
+      "licenceno": "123456",
+      "club_slug": "ADFCycling",
+      "gender": "F",
+      "year_of_birth": 1980,
+      "grade": "C",
+      "membership": {"category": "Race", "date": "2027-12-31"}
+    }
+  ],
+  "updatedriders": [
+    {
+      "id": 1712,
+      "licenceno": "654321",
+      "membership": {"category": "Club", "date": "2027-06-30", "club_slug": "WaratahMastersCC"}
+    }
+  ],
+  "entries": [
+    {"rider": 1712, "grade": "B", "number": 14, "place": 2, "dnf": false, "grade_change": true},
+    {"rider": "ID1", "grade": "C", "number": 3, "place": null, "dnf": false, "grade_change": false}
+  ]
+}
+```
+
+**`newriders[]`** — riders first seen at the track (fixes D1: the key is
+`newriders`, natively). `temp_id` is any client-generated string; entries refer
+to the rider by it. Required: `temp_id`, `first_name`, `last_name`,
+`licenceno`, `club_slug`. Optional: `gender` (`M`/`F`), `year_of_birth`,
+`grade` (the rider's grade in the race's club), `membership`.
+
+- Creation is idempotent: a rider whose name and licence number match an
+  existing rider (the `make_username` key) is reused, not duplicated.
+- An unknown `club_slug` records an `unknown_club` error and places the rider
+  in the `Unknown` club rather than rejecting the upload.
+
+**`updatedriders[]`** — changes to known riders, by `Rider.id`. Only the
+fields present are changed: `first_name`, `last_name`, `licenceno`,
+`club_slug`, `gender`, `year_of_birth`, `membership`. An unknown `id` records
+an `unknown_rider` error and the record is skipped.
+
+**`membership`** (on either rider list) — a membership verified at the track,
+for example by an official checking a licence card or the AusCycling app.
+
+- `category`: `Race`, `Club` or `Ride` (the provider categories, A2); required.
+  The client chooses it; the server does not infer it.
+- `date`: the date the membership is valid to (ISO `YYYY-MM-DD`); required.
+- `club_slug`: the club the membership is held with; defaults to the rider's
+  primary club (after any `club_slug` change in the same record).
+
+The server applies the same matching rule as the JustGo import: the rider's
+membership with that club expiring in the same year is updated (category,
+date), otherwise a new one is created. Either way it is stamped
+`last_validated = now`, `validation_error = ""` and `source = "raceday"` —
+a race-day check is a real validation, distinguishable from an import by its
+source. This replaces the legacy `member_date` / `verifiedMemberDate` keys,
+which the server ignored (A8).
+
+**`entries[]`** — the complete result set for the race. Each entry requires
+`rider` (a `Rider.id`, or a `temp_id` from `newriders` in the same payload)
+and `grade`; optional `number` (integer or `null`), `place` (positive integer
+or `null` for unplaced), `dnf` (default `false`), `grade_change` (JSON
+boolean, default `false`).
+
+- `usual_grade` is the rider's current grade in the race's club; a rider with
+  no grade there is given `grade` as their club grade.
+- `grade_change: true` with `grade != usual_grade` updates the rider's club
+  grade to `grade` (A9).
+- An empty `entries` list is valid and clears the race's results.
+
+After the results are written, the race's pointscores are re-tallied in the
+same transaction and `results_uploaded_at` is set.
+
+**Response — `200 OK`:**
+
+```json
+{
+  "ridermap": {"ID1": 4410},
+  "created": 41,
+  "deleted": 42,
+  "results_count": 41,
+  "results_uploaded_at": "2026-12-20T11:02:41Z",
+  "errors": [
+    {"code": "duplicate_number", "message": "Ignored duplicate result for rider 99 in grade C (number 3)", "ref": "entries[7]"}
+  ]
+}
+```
+
+- `ridermap` maps every `temp_id` to its real `Rider.id`; the client rewrites
+  its local entries and cache with it.
+- `errors[]` are the per-record problems the upload tolerated; the rest of the
+  upload was applied. The client must show them (D4). Codes: `unknown_club`,
+  `unknown_rider`, `unknown_temp_id`, `duplicate_rider`, `duplicate_number`.
+  `ref` locates the record (`newriders[0]`, `updatedriders[2]`, `entries[7]`).
+- A malformed payload (wrong types, missing required fields, an unknown
+  membership category) is a `400` with the standard field-error shape, and
+  nothing is changed.
+
+### Rider cache: `GET /api/v1/riders/sync/`
+
+The race-day app holds every rider locally so it can find and enter any rider
+(visitors included) without a connection. The sync feed serves that cache; it
+is separate from the paginated `GET /riders/` list used by the management app.
+
+Requires an authenticated club official: it is a bulk export of every rider
+with membership status.
+
+```text
+GET /api/v1/riders/sync/                                  full load
+GET /api/v1/riders/sync/?updated_after=<iso8601>          delta
+```
+
+```json
+{
+  "server_time": "2026-12-20T09:00:00Z",
+  "next": "https://.../api/v1/riders/sync/?cursor=...",
+  "results": [
+    {
+      "id": 1712,
+      "first_name": "Jane",
+      "last_name": "Rider",
+      "club_slug": "WaratahMastersCC",
+      "licenceno": "654321",
+      "gender": "F",
+      "year_of_birth": 1975,
+      "grades": {"WaratahMastersCC": "C"},
+      "membership": {
+        "club_slug": "WaratahMastersCC",
+        "category": "Club",
+        "date": "2027-06-30",
+        "allows_racing": true,
+        "source": "raceday",
+        "last_validated": "2026-12-20T08:41:10Z"
+      },
+      "updated": "2026-12-20T08:41:10Z"
+    }
+  ],
+  "deleted": [{"id": 88, "replaced_by": 1712, "deleted_at": "2026-12-19T22:10:00Z"}]
+}
+```
+
+- **Cursor pagination ordered by `(updated, id)`.** Page-number pagination is
+  not safe here: a rider edited mid-sync moves within the ordering and shifts
+  later pages, silently skipping a rider. Follow `next` until it is `null`.
+- **Watermark:** the client stores the `server_time` of the **first** page of
+  a completed sync and sends it as `updated_after` next time. Anything changed
+  during the sync is fetched again next time; merging by `id` makes repeats
+  harmless.
+- `membership` is the rider's current (latest-expiring) membership, or `null`.
+- **Deletions:** deleted riders are recorded as tombstones. A delta response
+  lists, on its first page, every tombstone newer than `updated_after`; the
+  client removes those riders from its cache, and where `replaced_by` is set
+  (a merge) repoints any cached entries to the surviving rider. A full load
+  has `deleted: []` — the client replaces its cache.
+- Tombstones are retained for 400 days. An `updated_after` older than that is
+  a `410 Gone`; the client discards its cache and does a full load.
+- `updated_after` must be an ISO 8601 timestamp with a timezone; anything else
+  is a `400`. This replaces the `?changed=<unix-ts>` filter on `GET /riders/`.
+
+### Model changes this contract requires
+
+- `Race.results_uploaded_at` (nullable datetime).
+- `Membership.source`: `import` (JustGo/provider import), `raceday` (verified
+  at the track), `manual` (admin or management app). Existing rows: `import`
+  where `last_validated` is set, otherwise `manual`.
+- `RiderTombstone(rider_id, replaced_by_id, deleted_at)`, written by a
+  `post_delete` signal on `Rider`; `mergeriders` records `replaced_by`.
 
 ## Content pages and posts (2.5)
 
@@ -172,10 +419,12 @@ The domain inventory is complete for planning purposes:
   URL rules above.
 - **2.5 implementation (landed 2026-12):** content pages and posts, using the
   same club-prefixed public collection rule plus flat site-wide pages.
-- **2.6 implementation:** race-day upload/download contract and offline
-  behaviour.
-- **Deferred:** memberships and provider-backed verification remain deferred as
-  one track pending the AusCycling provider specification. No placeholder
-  endpoint is promised by v1.
+- **2.6 implementation:** race-day upload/download contract, rider sync feed
+  and offline behaviour (designed above), including race-day membership
+  verification.
+- **Deferred:** membership as a standalone resource and provider-API-backed
+  verification remain deferred pending the AusCycling provider specification.
+  Memberships are written today by the JustGo import and by race-day
+  verification (2.6). No placeholder endpoint is promised by v1.
 - **3.2 implementation:** generated TypeScript client and generated-client
   parity checks.
