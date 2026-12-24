@@ -5,6 +5,8 @@ imgsample.xls
 __pycache__
 .idea/
 
+.pi/
+
 # Deployment artifacts
 .terraform/
 terraform.tfstate
@@ -16,3 +18,4 @@ deploy/ansible/group_vars/all.yml.vault
 deploy/terraform/backend.tf
 
 .venv
+.venv-master/

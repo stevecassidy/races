@@ -1,0 +1,67 @@
+# Dev-container stack. The "web" service IS the dev container and the repo is
+# mounted at /workspaces/races-git. "db" provides PostgreSQL.
+#
+# Used via .devcontainer/devcontainer.json ("Reopen in Container"), not meant
+# to be run by hand - but `docker compose -f .devcontainer/docker-compose.yml
+# up` works too.
+#
+# NOTE: web uses a pre-built `image:` on purpose. A `build:` section here does
+# NOT work with the Dev Containers CLI on Docker Desktop 4.97+: the CLI builds
+# through a generated wrapper Dockerfile in the system temp dir (outside the
+# build context), which BuildKit refuses to read without an fs.read
+# entitlement that the default docker driver will not grant
+# ("additional privileges requested: pass --allow=fs.read=...").
+# Build the image with ./.devcontainer/build-image.sh before reopening.
+services:
+  web:
+    image: cabici-devcontainer:local
+    volumes:
+      - ..:/workspaces/races-git:cached
+    # Keep the dev container alive; start the dev server from a VS Code
+    # terminal with:
+    #   python bin/docker.py runserver 0.0.0.0:8000
+    command: sleep infinity
+    ports:
+      - "8000:8000"
+    env_file:
+      # Local-only secrets/keys (gitignored). If you don't have it yet:
+      #   cp .env.dev.dist .env.dev
+      # `required: false` needs Compose v2.24+ (bundled with current Docker
+      # Desktop); on older versions just make sure the file exists.
+      - path: ../.env.dev
+        required: false
+    environment:
+      # Minimal deterministic config so the stack works even without .env.dev.
+      # `environment` overrides env_file, and these match the db service below
+      # (.env.dev.dist points at a cabici_dev database that does not exist
+      # here, so SQL_DATABASE is pinned to the compose-created one).
+      DEBUG: "1"
+      DJANGO_SETTINGS_MODULE: races.settings.docker
+      DJANGO_ALLOWED_HOSTS: "localhost 127.0.0.1 [::1]"
+      SQL_ENGINE: django.db.backends.postgresql
+      SQL_HOST: db
+      SQL_PORT: "5432"
+      SQL_DATABASE: cabici
+      SQL_USER: cabici
+      SQL_PASSWORD: cabici
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: cabici
+      POSTGRES_PASSWORD: cabici
+      POSTGRES_DB: cabici
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cabici -d cabici"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db_data:
