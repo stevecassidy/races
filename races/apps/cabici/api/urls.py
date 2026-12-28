@@ -92,6 +92,17 @@ urlpatterns = [
         RaceResultViewSet.as_view({"get": "list", "post": "create"}),
         name="race-result-list",
     ),
+    # race-day operations (2.6 contract)
+    path(
+        "clubs/<str:club_slug>/races/<int:race_pk>/results/upload/",
+        RaceResultViewSet.as_view({"post": "upload"}),
+        name="race-result-upload",
+    ),
+    path(
+        "clubs/<str:club_slug>/races/<int:race_pk>/entries/",
+        RaceResultViewSet.as_view({"get": "entries"}),
+        name="race-entries",
+    ),
     path(
         "clubs/<str:club_slug>/races/<int:race_pk>/results/<int:pk>/",
         RaceResultViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),

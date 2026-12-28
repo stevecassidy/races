@@ -21,8 +21,9 @@ Created on August 18, 2015
 """
 
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 
-from races.apps.cabici.models import Rider
+from races.apps.cabici.models import Rider, RiderTombstone
 
 
 class Command(BaseCommand):
@@ -61,6 +62,12 @@ class Command(BaseCommand):
                             result.rider = rider
                             result.save()
 
+                        # record the merge so race-day delta sync can repoint
+                        # cached entries at the surviving rider (2.6)
+                        RiderTombstone.objects.update_or_create(
+                            rider_id=mergerider.pk,
+                            defaults={"replaced_by": rider, "deleted_at": timezone.now()},
+                        )
                         mergerider.user.delete()
                         mergerider.delete()
 

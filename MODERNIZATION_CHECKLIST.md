@@ -387,21 +387,25 @@ over together; the deployed client keeps being served by `master` until then.
   with a client-side confirmation; membership verification in the upload with a
   client-chosen category, stamping `last_validated` and `source`; tombstones
   for deleted riders
-- [ ] Model changes (migration): `Race.results_uploaded_at`,
-  `Membership.source` (`import`/`raceday`/`manual`, backfilled),
-  `RiderTombstone` + `post_delete` signal; `mergeriders` records `replaced_by`;
-  JustGo import sets `source = import`
-- [ ] Upload endpoint (PR 2):
+- [x] Model changes (migration `0027`, PR 2): `Race.results_uploaded_at`,
+  `Membership.source` (`import`/`raceday`/`manual`, backfilled from
+  `last_validated`), `RiderTombstone` + `post_delete` signal; `mergeriders`
+  records `replaced_by`; JustGo import sets `source = import`
+- [x] Upload endpoint (PR 2, `test_api_raceday.py`):
   `POST /api/v1/clubs/<slug>/races/<id>/results/upload/`
-  - Atomic, row-locked, club official of the race's club
+  - Atomic, row-locked, club official of the race's club (URL club)
   - Typed serializer: `newriders[]` (`temp_id`, idempotent by name+licence),
     `updatedriders[]`, `entries[]`; malformed payload is a 400, nothing changed
   - Membership verification: update/create by (club, expiry year), set
     `last_validated`, `source = raceday`
   - Sets `results_uploaded_at`; re-tallies pointscores in the transaction
+  - Re-upload keeps the stored `usual_grade`, so a download/upload round trip
+    preserves `grade_change`
   - Returns `ridermap`, coded `errors[]` with `ref`, `deleted`, `created`,
     `results_count`, `results_uploaded_at`
-- [ ] Download endpoint (PR 2): `GET /api/v1/clubs/<slug>/races/<id>/entries/`
+  - Legacy `/api/raceresults/` adapts through `services.results.legacy_payload`
+    until 2.8
+- [x] Download endpoint (PR 2): `GET /api/v1/clubs/<slug>/races/<id>/entries/`
   - Unpaginated; entries keyed by `rider_id`; `grade_change` derived
   - `results_count` / `results_uploaded_at` for the client overwrite warning
 - [ ] Rider sync feed (PR 3): `GET /api/v1/riders/sync/?updated_after=<iso8601>`

@@ -12,7 +12,14 @@ from .content import ContentPageSerializer, ContentPageWriteSerializer, PostSeri
 from .pointscore import PointScoreSerializer, PointScoreWriteSerializer
 from .race import RaceSerializer, RaceWriteSerializer
 from .racecourse import RaceCourseSerializer, RaceCourseWriteSerializer
-from .results import RaceResultSerializer, RaceResultWriteSerializer
+from .results import (
+    RaceEntriesSerializer,
+    RaceEntrySerializer,
+    RaceResultSerializer,
+    RaceResultWriteSerializer,
+    ResultUploadResponseSerializer,
+    ResultUploadSerializer,
+)
 from .rider import RiderSerializer, RiderWriteSerializer
 from .roles import ClubRoleSerializer, ClubRoleWriteSerializer, UserRoleSerializer, UserRoleWriteSerializer
 
@@ -29,6 +36,10 @@ __all__ = [
     "RaceCourseWriteSerializer",
     "RaceResultSerializer",
     "RaceResultWriteSerializer",
+    "RaceEntriesSerializer",
+    "RaceEntrySerializer",
+    "ResultUploadSerializer",
+    "ResultUploadResponseSerializer",
     "ClubRoleSerializer",
     "ClubRoleWriteSerializer",
     "UserRoleSerializer",
