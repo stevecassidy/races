@@ -29,11 +29,22 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
-from .models import ClubGrade, Membership, Rider
+from .models import ClubGrade, Membership, Rider, RiderTombstone
 
 
 def touch_rider(rider_id):
     Rider.objects.filter(pk=rider_id).update(updated=timezone.now())
+
+
+@receiver(post_delete, sender=Rider)
+def rider_deleted(sender, instance, **kwargs):
+    """Record a tombstone so race-day delta sync can report the deletion.
+
+    ``update_or_create`` keeps a ``replaced_by`` already set by ``mergeriders``
+    (it creates the tombstone with the surviving rider before deleting).
+    """
+
+    RiderTombstone.objects.update_or_create(rider_id=instance.pk, defaults={"deleted_at": timezone.now()})
 
 
 @receiver(post_save, sender=Membership)

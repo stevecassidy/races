@@ -48,7 +48,7 @@ from .models import (
     UserRole,
 )
 from .services.officials import classification as rider_classification
-from .services.results import ResultUploadError, upload_results
+from .services.results import ResultUploadError, legacy_payload, upload_results
 
 
 class StandardResultsSetPagination(PageNumberPagination):
@@ -706,15 +706,22 @@ class RaceResultList(generics.ListCreateAPIView):
             with open(filename, "w") as fd:
                 json.dump(data, fd, indent=2)
 
+        race_id = data.get("race")
+        if race_id is None:
+            raise ParseError("Invalid JSON for race results: require 'race'")
         try:
-            result = upload_results(data)
+            race, payload = legacy_payload(race_id, data)
         except ResultUploadError as exc:
             raise ParseError(str(exc)) from exc
+        except (Race.DoesNotExist, TypeError, ValueError) as exc:
+            raise ParseError("Invalid Race ID in JSON upload") from exc
+
+        result = upload_results(race, payload)
 
         return Response(
             {
                 "message": "race results uploaded",
-                "errors": result.errors,
+                "errors": [e["message"] for e in result.errors],
                 "ridermap": result.ridermap,
                 "deleted": result.deleted,
                 "created": result.created,

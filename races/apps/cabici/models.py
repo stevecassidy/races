@@ -171,6 +171,10 @@ class Race(models.Model):
 
     grading = models.JSONField(default=default_grading, blank=True)
 
+    # when results were last uploaded for this race (race-day upload, 2.6);
+    # null until the first upload, used by the client's overwrite warning
+    results_uploaded_at = models.DateTimeField(null=True, blank=True)
+
     class Meta:
         ordering = ["date", "signontime"]
         indexes = [
@@ -319,12 +323,18 @@ class RiderManager(models.Manager):
             ).first()
             if membership is None:
                 membership = Membership(
-                    rider=rider, club=primary, date=expiry, category=category, last_validated=timezone.now()
+                    rider=rider,
+                    club=primary,
+                    date=expiry,
+                    category=category,
+                    last_validated=timezone.now(),
+                    source=MEMBERSHIP_SOURCE_IMPORT,
                 )
             else:
                 membership.date = expiry
                 membership.category = category
                 membership.last_validated = timezone.now()
+                membership.source = MEMBERSHIP_SOURCE_IMPORT
             membership.save()
             member_clubs = {primary.pk}
             for club_name in str(row[fields["additional_clubs"]] or "").split(","):
@@ -343,11 +353,13 @@ class RiderManager(models.Manager):
                         category=category,
                         add_on=True,
                         last_validated=timezone.now(),
+                        source=MEMBERSHIP_SOURCE_IMPORT,
                     )
                 else:
                     add_on.date = expiry
                     add_on.category = category
                     add_on.add_on = True
+                    add_on.source = MEMBERSHIP_SOURCE_IMPORT
                 add_on.save()
             Membership.objects.filter(rider=rider, date__year=getattr(expiry, "year", today.year)).exclude(
                 club_id__in=member_clubs
@@ -490,6 +502,18 @@ MEMBERSHIP_CATEGORY_CHOICES = (
 # the categories that permit racing
 RACING_CATEGORIES = (MEMBERSHIP_CATEGORY_RACE, MEMBERSHIP_CATEGORY_CLUB)
 
+# where a membership record came from; a race-day check (2.6) is a real
+# validation and is distinguishable from a provider import by its source
+MEMBERSHIP_SOURCE_IMPORT = "import"
+MEMBERSHIP_SOURCE_RACEDAY = "raceday"
+MEMBERSHIP_SOURCE_MANUAL = "manual"
+
+MEMBERSHIP_SOURCE_CHOICES = (
+    (MEMBERSHIP_SOURCE_IMPORT, "Import"),
+    (MEMBERSHIP_SOURCE_RACEDAY, "Race day"),
+    (MEMBERSHIP_SOURCE_MANUAL, "Manual"),
+)
+
 
 class Membership(models.Model):
     """Membership of a club with a given expiry date"""
@@ -499,6 +523,7 @@ class Membership(models.Model):
     date = models.DateField(null=True, blank=True)  # membership valid to this date
     category = models.CharField(max_length=10, choices=MEMBERSHIP_CATEGORY_CHOICES)
     add_on = models.BooleanField(default=False)
+    source = models.CharField(max_length=10, choices=MEMBERSHIP_SOURCE_CHOICES, default=MEMBERSHIP_SOURCE_MANUAL)
 
     # AusCycling validation fields
     last_validated = models.DateTimeField(
@@ -523,6 +548,27 @@ class Membership(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["rider", "club", "category", "date"], name="cabici_membership_uniq"),
         ]
+
+
+class RiderTombstone(models.Model):
+    """A deleted rider, kept so delta sync can tell race-day clients to drop
+    (or repoint, after a merge) the rider instead of never learning of the
+    deletion. Written by the ``post_delete`` signal on ``Rider``; retained for
+    400 days (see the 2.6 contract)."""
+
+    rider_id = models.PositiveIntegerField(unique=True)
+    replaced_by = models.ForeignKey(
+        Rider,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="tombstones",
+        help_text="Set when the rider was merged into another rider",
+    )
+    deleted_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        indexes = [models.Index(fields=["deleted_at"], name="cabici_tombstone_deleted_idx")]
 
 
 class ClubRole(models.Model):

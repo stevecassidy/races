@@ -14,15 +14,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Race-day result upload.
+"""Race-day result upload (2.6 contract, ``docs/api-contract.md``).
 
 The single place that turns an uploaded result payload into database state. It
-is free of HTTP and of the debug-dump file I/O, so the view is a thin projection
-and the new API (2.5) can reuse the operation rather than re-implement it.
+is free of HTTP, so the v1 view is a thin projection and the legacy ``api.py``
+view adapts its old payload shape through :func:`legacy_payload`.
 
-The payload shape is the race-day contract and must stay acceptable to the
-deployed Angular client; the body below mirrors the legacy
-``RaceResultList.post`` exactly, including the rider create/update rules.
+The upload replaces every result for the race, deliberately: officials save
+repeatedly to be sure the results reach the server, so a re-upload must always
+succeed and leave the race in the state of the latest payload. New-rider
+creation is idempotent (matched on the username key of name + licence), so a
+resent payload does not duplicate riders.
 """
 
 import datetime
@@ -31,9 +33,11 @@ from typing import Any
 
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from ..models import (
     MEMBERSHIP_CATEGORY_CLUB,
+    MEMBERSHIP_SOURCE_RACEDAY,
     Club,
     ClubGrade,
     Membership,
@@ -61,275 +65,289 @@ def _unknown_club() -> Club:
 class ResultUploadError(Exception):
     """The payload as a whole cannot be processed.
 
-    Raised for a missing or unknown race, or a malformed entry. The view maps
-    this to a 400; per-record problems that the upload tolerates are collected
-    in :attr:`ResultUpload.errors` instead.
+    Raised for a missing or unknown race. The view maps this to a 400;
+    per-record problems that the upload tolerates are collected in
+    :attr:`ResultUpload.errors` instead.
     """
+
+
+@dataclass
+class MembershipVerification:
+    """A membership verified at the track (A8): client-chosen category and
+    expiry date, stamped ``last_validated`` with ``source = raceday``."""
+
+    category: str
+    date: datetime.date
+    club_slug: str | None = None
+
+
+@dataclass
+class NewRiderRecord:
+    temp_id: str
+    first_name: str
+    last_name: str
+    licenceno: str
+    email: str | None = None
+    club_slug: str | None = None
+    gender: str | None = None
+    year_of_birth: int | None = None
+    grade: str | None = None
+    membership: MembershipVerification | None = None
+
+
+@dataclass
+class UpdatedRiderRecord:
+    id: int
+    email: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    licenceno: str | None = None
+    club_slug: str | None = None
+    gender: str | None = None
+    year_of_birth: int | None = None
+    membership: MembershipVerification | None = None
+
+
+@dataclass
+class UploadEntry:
+    rider: int | str  # a Rider.id, or a temp_id from newriders in the same payload
+    grade: str
+    number: int | None = None
+    place: int | None = None
+    dnf: bool = False
+    grade_change: bool = False
+
+
+@dataclass
+class UploadPayload:
+    newriders: list[NewRiderRecord] = field(default_factory=list)
+    updatedriders: list[UpdatedRiderRecord] = field(default_factory=list)
+    entries: list[UploadEntry] = field(default_factory=list)
 
 
 @dataclass
 class ResultUpload:
     """Outcome of a result upload.
 
-    ``errors`` are the per-record problems the upload tolerated (the response's
-    ``errors`` array); ``ridermap`` maps the client's temporary rider ids to the
-    real ones. ``deleted``/``created`` make the replace-all visible, which the
-    silent delete-then-insert used to hide (D3).
+    ``errors`` are the per-record problems the upload tolerated, as
+    ``{"code", "message", "ref"}`` dicts (the response's ``errors`` array);
+    ``ridermap`` maps the client's temporary rider ids to the real ones.
+    ``deleted``/``created`` make the replace-all visible, which the silent
+    delete-then-insert used to hide (D3).
     """
 
     ridermap: dict[str, int] = field(default_factory=dict)
-    errors: list[str] = field(default_factory=list)
+    errors: list[dict[str, str]] = field(default_factory=list)
     deleted: int = 0
     created: int = 0
 
 
-def _truthy(value: Any) -> bool:
-    """Interpret a truth value from an uploaded result payload.
+def _error(result: ResultUpload, code: str, message: str, ref: str) -> None:
+    result.errors.append({"code": code, "message": message, "ref": ref})
 
-    Both race-day clients send ``grade_change`` as a JSON boolean; the
-    template-era ``"y"``/``"n"`` strings are still accepted so an old payload
-    cannot silently stop applying grade changes (A9). Anything else is false.
+
+def _apply_verified_membership(
+    rider: Rider, verification: MembershipVerification, default_club: Club, result: ResultUpload, ref: str
+) -> None:
+    """Record a membership verified at the track.
+
+    Same matching rule as the JustGo import: the rider's membership with that
+    club expiring in the same year is updated, otherwise a new one is created.
+    Either way it is stamped ``last_validated = now`` and
+    ``source = raceday`` — a race-day check is a real validation.
     """
 
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str):
-        return value.strip().lower() in ("y", "yes", "true", "1")
-    if isinstance(value, int):
-        return value != 0
-    return False
+    club = None
+    if verification.club_slug:
+        club = Club.objects.filter(slug=verification.club_slug).first()
+        if club is None:
+            _error(result, "unknown_club", f"Unknown club '{verification.club_slug}' in membership ignored", ref)
+    if club is None:
+        club = rider.club or default_club
+
+    membership = Membership.objects.filter(rider=rider, club=club, date__year=verification.date.year).first()
+    try:
+        with transaction.atomic():
+            if membership is None:
+                membership = Membership(rider=rider, club=club, date=verification.date, category=verification.category)
+            else:
+                membership.date = verification.date
+                membership.category = verification.category
+            membership.last_validated = timezone.now()
+            membership.validation_error = ""
+            membership.source = MEMBERSHIP_SOURCE_RACEDAY
+            membership.save()
+    except IntegrityError:
+        _error(result, "membership_conflict", f"Conflicting membership for rider {rider.pk} not saved", ref)
+
+
+def _upsert_club_grade(rider: Rider, club: Club, grade: str) -> None:
+    cg = ClubGrade.objects.filter(rider=rider, club=club).first()
+    if cg is None:
+        ClubGrade(rider=rider, club=club, grade=grade).save()
+    elif cg.grade != grade:
+        cg.grade = grade
+        cg.save()
 
 
 @transaction.atomic
-def upload_results(payload: dict[str, Any]) -> ResultUpload:
-    """Replace the results for the payload's race.
+def upload_results(race: Race, payload: UploadPayload) -> ResultUpload:
+    """Replace the results for ``race`` with ``payload``.
 
     Runs as one transaction: the race row is locked so two concurrent uploads
     serialise rather than interleaving their delete/insert (D3), and a failure
     anywhere leaves the race exactly as it was.
     """
 
-    race_id = payload.get("race")
-    if race_id is None:
-        raise ResultUploadError("Invalid JSON for race results: require 'race'")
-
-    try:
-        race = Race.objects.select_for_update().get(id=race_id)
-    except (Race.DoesNotExist, TypeError, ValueError) as exc:
-        raise ResultUploadError("Invalid Race ID in JSON upload") from exc
-
+    race = Race.objects.select_for_update().get(pk=race.pk)
     result = ResultUpload()
-    errors = result.errors
     ridermap = result.ridermap
 
-    # handle new and updated riders
-    for record in payload.get("riders", []):
-        if "id" not in record:
-            errors.append("Ignored rider record without an id: %s" % record)
+    # new riders first, so entries can refer to their temp ids
+    for i, record in enumerate(payload.newriders):
+        ref = f"newriders[{i}]"
+        club = None
+        if record.club_slug:
+            club = Club.objects.filter(slug=record.club_slug).first()
+            if club is None:
+                _error(result, "unknown_club", f"Unknown club '{record.club_slug}' in rider record ignored", ref)
+        if club is None:
+            club = _unknown_club()
+
+        # idempotent: the username key is name + licence, so a resent payload
+        # reuses the rider instead of duplicating them
+        username = Rider.objects.make_username(record.first_name, record.last_name, record.licenceno)
+        user, created = User.objects.get_or_create(username=username)
+        user.first_name = record.first_name
+        user.last_name = record.last_name
+        if record.email is not None:
+            user.email = record.email
+        user.save()
+
+        rider = Rider.objects.filter(user=user).first()
+        if rider is None:
+            rider = Rider(licenceno=record.licenceno, club=club, user=user)
+        elif rider.club != club:
+            rider.club = club
+        rider.licenceno = record.licenceno
+        if record.gender in ("M", "F"):
+            rider.gender = record.gender
+        if record.year_of_birth is not None:
+            rider.year_of_birth = record.year_of_birth
+        rider.save()
+
+        if record.grade:
+            _upsert_club_grade(rider, race.club, record.grade)
+        if record.membership:
+            _apply_verified_membership(rider, record.membership, race.club, result, ref)
+
+        ridermap[record.temp_id] = rider.id
+
+    # changes to known riders
+    for i, update in enumerate(payload.updatedriders):
+        ref = f"updatedriders[{i}]"
+        rider = Rider.objects.select_related("user").filter(pk=update.id).first()
+        if rider is None:
+            _error(result, "unknown_rider", f"Ignored update for unknown rider ID {update.id}", ref)
             continue
-
-        # new rider id starts with "ID"
-        if str(record["id"]).startswith("ID"):
-            # create a new rider record with these details
-            username = Rider.objects.make_username(record["first_name"], record["last_name"], str(record["licenceno"]))
-
-            # just in case we know them already we use get_or_create
-            user, created = User.objects.get_or_create(username=username)
-            user.first_name = record["first_name"]
-            user.last_name = record["last_name"]
-            if "email" in record:
-                user.email = record["email"]
-            user.save()
-
-            try:
-                club = Club.objects.get(slug=record["clubslug"])
-            except Club.DoesNotExist:
-                errors.append("Unknown club '%s' in rider record ignored" % (record["clubslug"]))
-                club = _unknown_club()
-
-            if not created:
-                # guard against recreating the rider
-                rider = user.rider
-                if rider.club != club:
-                    rider.club = club
-                    rider.save()
+        if update.club_slug:
+            club = Club.objects.filter(slug=update.club_slug).first()
+            if club is None:
+                _error(result, "unknown_club", f"Unknown club '{update.club_slug}' in rider record ignored", ref)
             else:
-                rider = Rider(licenceno=record["licenceno"], club=club, user=user)
-                rider.save()
+                rider.club = club
+        if update.licenceno is not None and rider.licenceno != update.licenceno:
+            rider.licenceno = update.licenceno
+        if update.gender in ("M", "F"):
+            rider.gender = update.gender
+        if update.year_of_birth is not None:
+            rider.year_of_birth = update.year_of_birth
+        if update.email is not None:
+            rider.user.email = update.email
+        if update.first_name is not None:
+            rider.user.first_name = update.first_name
+        if update.last_name is not None:
+            rider.user.last_name = update.last_name
+        rider.user.save()
+        rider.save()
 
-            # membership
-            if "member_date" in record:
-                memberdate = datetime.date.fromisoformat(record["member_date"])
+        if update.membership:
+            _apply_verified_membership(rider, update.membership, race.club, result, ref)
 
-                current = rider.current_membership
-
-                if not current:
-                    m = Membership(
-                        rider=rider,
-                        club=rider.club or _unknown_club(),
-                        date=memberdate,
-                        category=MEMBERSHIP_CATEGORY_CLUB,
-                    )
-                    m.save()
-
-            # grade
-            if "grade" in record:
-                cg = rider.clubgrade_set.filter(club=race.club)
-                if cg:
-                    cg[0].grade = record["grade"]
-                    cg[0].save()
-                else:
-                    ClubGrade(rider=rider, club=race.club, grade=record["grade"]).save()
-
-            if "dob" in record:
-                # validate date format; data minimisation: only the year is kept
-                try:
-                    dob = datetime.date.fromisoformat(record["dob"])
-                    # 1970-01-01 was the old "no date of birth" sentinel
-                    rider.year_of_birth = None if dob == datetime.date(1970, 1, 1) else dob.year
-                except ValueError:
-                    errors.append("Bad DOB date format (%s) ignored" % record["dob"])
-
-            if "gender" in record and record["gender"] in ["M", "F"]:
-                rider.gender = record["gender"]
-            # "phone" in record is accepted but ignored (data minimisation)
-
-            rider.save()
-            # now remember the id of this rider for the results entry later
-            ridermap[record["id"]] = rider.id
-        else:
-            # existing rider updated
-            try:
-                rider = Rider.objects.get(id=record["id"])
-            except Rider.DoesNotExist:
-                errors.append("Ignored new rider record with unknown temporary rider ID (%s)" % record)
-                continue
-
-            # membership: club and date
-            if "clubslug" in record:
-                try:
-                    record["club"] = Club.objects.get(slug=record["clubslug"])
-                except Club.DoesNotExist:
-                    errors.append("Unknown club '%s' in rider record ignored" % (record["clubslug"]))
-                    record["club"] = _unknown_club()
-
-            # try to parse the member date string
-            if "member_date" in record:
-                try:
-                    record["member_date"] = datetime.date.fromisoformat(record["member_date"])
-                except ValueError:
-                    del record["member_date"]
-
-            m = rider.current_membership
-            if m:
-                # update club if different
-                if "club" in record and m.club != record["club"]:
-                    m.club = record["club"]
-                    m.save()
-                    rider.club = record["club"]
-                    rider.save()
-
-                # update membership date if more recent
-                if "member_date" in record and record["member_date"] > m.date:
-                    # actually make a new membership
-                    mnew = Membership(
-                        rider=rider,
-                        club=rider.club or _unknown_club(),
-                        category=MEMBERSHIP_CATEGORY_CLUB,
-                        date=record["member_date"],
-                    )
-                    mnew.save()
-            elif "club" in record and "member_date" in record:
-                # no current membership so make one
-                m = Membership(rider=rider, club=record["club"], date=record["member_date"])
-                m.save()
-                rider.club = record["club"]
-                rider.save()
-
-            # licenceno
-            if "licenceno" in record and rider.licenceno != record["licenceno"]:
-                rider.licenceno = record["licenceno"]
-                rider.save()
-
-            # name
-            if "first_name" in record and rider.user.first_name != record["first_name"]:
-                rider.user.first_name = record["first_name"]
-                rider.user.save()
-
-            if "last_name" in record and rider.user.last_name != record["last_name"]:
-                rider.user.last_name = record["last_name"]
-                rider.user.save()
-
-    # handle entries, first remove any existing results for this race
-    # then create one result for each entry
-    entryfields = ["rider", "grade"]
-
-    # count how many results we have already, if non zero we need to
-    # recalculate all of the pointscore, if zero we only need to do this one
-    result.deleted = race.raceresult_set.all().count()
-
+    # entries: remove any existing results for this race, then create one
+    # result per entry — the upload always replaces the whole result set.
+    # A rider who already had a result keeps their stored usual_grade, so a
+    # download/upload round trip preserves grade_change instead of resetting
+    # it once the grade change has been applied
+    existing_usual = {rr.rider_id: rr.usual_grade for rr in race.raceresult_set.all()}
+    result.deleted = len(existing_usual)
     race.raceresult_set.all().delete()
-    for entry in payload.get("entries", []):
-        # ensure all required fields
-        if not all(f in entry for f in entryfields):
-            raise ResultUploadError("Missing fields in JSON entry")
+    for i, entry in enumerate(payload.entries):
+        ref = f"entries[{i}]"
 
-        if str(entry["rider"]).startswith("ID"):
-            if entry["rider"] in ridermap:
-                entry["rider"] = ridermap[entry["rider"]]
+        rider_id = entry.rider
+        if isinstance(rider_id, str):
+            # a temp id from newriders in this payload; temp ids that parse as
+            # an integer are treated as real ids (documented in the contract)
+            if rider_id in ridermap:
+                rider_id = ridermap[rider_id]
             else:
-                grade = entry.get("grade", "Unknown")
-                number = entry.get("number", "Unknown")
-                errors.append("Ignored result record with unknown temporary rider ID (%s/%s)" % (grade, number))
-                continue
+                try:
+                    rider_id = int(rider_id)
+                except ValueError:
+                    _error(
+                        result,
+                        "unknown_temp_id",
+                        f"Ignored result record with unknown temporary rider ID ({entry.rider})",
+                        ref,
+                    )
+                    continue
 
-        try:
-            rider = Rider.objects.get(id=entry["rider"])
-        except Rider.DoesNotExist:
-            grade = entry.get("grade", "Unknown")
-            number = entry.get("number", "Unknown")
-            errors.append("Rider (id=%s) not found for result (%s/%s)" % (entry["rider"], grade, number))
+        rider = Rider.objects.filter(pk=rider_id).first()
+        if rider is None:
+            _error(
+                result,
+                "unknown_rider",
+                f"Rider (id={rider_id}) not found for result (grade {entry.grade}, number {entry.number})",
+                ref,
+            )
             continue
 
-        if race.club.slug in rider.grades:
+        if rider.id in existing_usual:
+            usual_grade = existing_usual[rider.id]
+        elif race.club.slug in rider.grades:
             usual_grade = rider.grades[race.club.slug]
         else:
-            usual_grade = entry["grade"]
-            # create a rider grade
+            usual_grade = entry.grade
             ClubGrade(rider=rider, club=race.club, grade=usual_grade).save()
 
-        if usual_grade != entry["grade"] and _truthy(entry.get("grade_change")):
-            # update rider grade
-            grade = ClubGrade.objects.get(rider=rider, club=race.club)
-            grade.grade = entry["grade"]
-            grade.save()
-
-        if "dnf" in entry and entry["dnf"]:
-            dnf = True
-        else:
-            dnf = False
+        if usual_grade != entry.grade and entry.grade_change:
+            # A9: an in-race grade change updates the rider's club grade
+            _upsert_club_grade(rider, race.club, entry.grade)
 
         race_result = RaceResult(
             rider=rider,
             race=race,
-            grade=entry["grade"],
-            number=entry.get("number", 999),
+            grade=entry.grade,
+            number=entry.number,
             usual_grade=usual_grade,
-            # NULL is the canonical "not placed"; clients that send 0 are mapped
-            place=entry.get("place") or None,
-            dnf=dnf,
+            # NULL is the canonical "not placed"
+            place=entry.place or None,
+            dnf=bool(entry.dnf),
         )
         try:
             # a savepoint keeps one rejected row from aborting the upload
             with transaction.atomic():
                 race_result.save()
         except IntegrityError:
-            # a duplicate number within a grade: report it rather than drop the
+            # a duplicate bib within a grade: report it rather than drop the
             # result silently. The race row is locked, so this is a genuine
-            # duplicate in the payload, not a race with another upload
-            errors.append(
-                "Ignored duplicate result for rider %s in grade %s (number %s)"
-                % (rider.id, entry.get("grade"), entry.get("number"))
+            # duplicate in the payload, not another upload interleaving
+            _error(
+                result,
+                "duplicate_number",
+                f"Ignored duplicate result for rider {rider.id} in grade {entry.grade} (number {entry.number})",
+                ref,
             )
         else:
             result.created += 1
@@ -343,4 +361,154 @@ def upload_results(payload: dict[str, Any]) -> ResultUpload:
         # can just tally these results
         tally_race(race)
 
+    race.results_uploaded_at = timezone.now()
+    race.save(update_fields=["results_uploaded_at"])
+
     return result
+
+
+def payload_from_validated(data: dict[str, Any]) -> UploadPayload:
+    """Build a typed :class:`UploadPayload` from validated serializer data."""
+
+    def membership(value):
+        if not value:
+            return None
+        return MembershipVerification(
+            category=value["category"],
+            date=value["date"],
+            club_slug=value.get("club_slug"),
+        )
+
+    return UploadPayload(
+        newriders=[
+            NewRiderRecord(
+                temp_id=r["temp_id"],
+                first_name=r["first_name"],
+                last_name=r["last_name"],
+                licenceno=r["licenceno"],
+                email=r.get("email"),
+                club_slug=r.get("club_slug"),
+                gender=r.get("gender"),
+                year_of_birth=r.get("year_of_birth"),
+                grade=r.get("grade"),
+                membership=membership(r.get("membership")),
+            )
+            for r in data.get("newriders", [])
+        ],
+        updatedriders=[
+            UpdatedRiderRecord(
+                id=r["id"],
+                email=r.get("email"),
+                first_name=r.get("first_name"),
+                last_name=r.get("last_name"),
+                licenceno=r.get("licenceno"),
+                club_slug=r.get("club_slug"),
+                gender=r.get("gender"),
+                year_of_birth=r.get("year_of_birth"),
+                membership=membership(r.get("membership")),
+            )
+            for r in data.get("updatedriders", [])
+        ],
+        entries=[
+            UploadEntry(
+                rider=e["rider"],
+                grade=e["grade"],
+                number=e.get("number"),
+                place=e.get("place"),
+                dnf=e.get("dnf", False),
+                grade_change=e.get("grade_change", False),
+            )
+            for e in data.get("entries", [])
+        ],
+    )
+
+
+def legacy_payload(race_id, data: dict[str, Any]) -> tuple[Race, UploadPayload]:
+    """Adapt the legacy ``api.py`` upload body (kept until 2.8) to the typed
+    2.6 payload: ``riders`` splits into new (``ID...`` temp ids) and updated
+    riders, ``member_date``/``dob`` map to membership verification and
+    year of birth."""
+
+    if race_id is None:
+        raise ResultUploadError("Invalid JSON for race results: require 'race'")
+    race = Race.objects.get(pk=race_id)
+    payload = UploadPayload()
+    for record in data.get("riders", []):
+        if "id" not in record:
+            continue
+        mv = None
+        if "member_date" in record:
+            try:
+                mv = MembershipVerification(
+                    category=MEMBERSHIP_CATEGORY_CLUB,
+                    date=datetime.date.fromisoformat(record["member_date"]),
+                    club_slug=record.get("clubslug"),
+                )
+            except ValueError:
+                mv = None
+        yob = None
+        if "dob" in record:
+            try:
+                dob = datetime.date.fromisoformat(record["dob"])
+                yob = None if dob == datetime.date(1970, 1, 1) else dob.year
+            except ValueError:
+                yob = None
+        if str(record["id"]).startswith("ID"):
+            payload.newriders.append(
+                NewRiderRecord(
+                    temp_id=str(record["id"]),
+                    first_name=record["first_name"],
+                    last_name=record["last_name"],
+                    licenceno=record["licenceno"],
+                    email=record.get("email"),
+                    club_slug=record.get("clubslug"),
+                    gender=record.get("gender"),
+                    year_of_birth=yob,
+                    grade=record.get("grade"),
+                    membership=mv,
+                )
+            )
+        else:
+            payload.updatedriders.append(
+                UpdatedRiderRecord(
+                    id=int(record["id"]),
+                    first_name=record.get("first_name"),
+                    last_name=record.get("last_name"),
+                    licenceno=record.get("licenceno"),
+                    email=record.get("email"),
+                    club_slug=record.get("clubslug"),
+                    gender=record.get("gender"),
+                    year_of_birth=yob,
+                    membership=mv,
+                )
+            )
+    for entry in data.get("entries", []):
+        if "rider" not in entry or "grade" not in entry:
+            raise ResultUploadError("Missing fields in JSON entry")
+        payload.entries.append(
+            UploadEntry(
+                rider=entry["rider"],
+                grade=entry["grade"],
+                number=entry.get("number", 999),
+                place=entry.get("place"),
+                dnf=bool(entry.get("dnf")),
+                grade_change=_truthy(entry.get("grade_change")),
+            )
+        )
+    return race, payload
+
+
+def _truthy(value: Any) -> bool:
+    """Interpret a truth value from a legacy payload.
+
+    Both race-day clients send ``grade_change`` as a JSON boolean; the
+    template-era ``"y"``/``"n"`` strings are still accepted (A9).
+    """
+
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in ("y", "yes", "true", "1")
+    if isinstance(value, int):
+        return value != 0
+    return False
