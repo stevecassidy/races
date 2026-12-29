@@ -426,14 +426,19 @@ over together; the deployed client keeps being served by `master` until then.
 
 ### 2.7 API Documentation
 
-- [ ] `drf-spectacular` generating OpenAPI 3.x (schema + docs already served for
-  v1; annotations partial)
-- [ ] Interactive docs at `/api/docs/`, schema at `/api/schema/` (v1 paths today:
-  `/api/v1/docs/`, `/api/v1/schema/`)
-- [ ] Regenerate TypeScript client from final spec (3.2)
-- [ ] Usage guide covering auth flow, filtering, pagination, error envelope,
-  result upload and the export endpoints (`docs/api-developer-guide.md` is the
-  starting point)
+- [x] `drf-spectacular` generating OpenAPI 3.x — schema serves with 0 errors at
+  `/api/v1/schema/`, every operation annotated (PR: phase2.7)
+- [x] Interactive docs at `/api/v1/docs/` (Swagger UI), schema at
+  `/api/v1/schema/` — kept under the versioned prefix deliberately; the
+  unversioned `/api/docs/` alias is a Phase 6 cutover nicety, not promised
+- [x] Postman collection generated from the schema:
+  `docs/cabici-api-v1.postman_collection.json` via
+  `bin/generate_api_docs.py` (35 path groups, 80 requests)
+- [x] Usage guide: `docs/api-developer-guide.md` covers auth flow, pagination /
+  filtering / ordering / error conventions, scoping rules, and the race-day
+  upload/download/sync endpoints; notes that bulk exports are not in v1 yet
+  and the generated TS client is phase 3.2
+- [x] API root advertises `rider_sync`; schema test covers the 2.6 paths
 
 ### 2.8 Test Suite Rebuild & Retirement of `api.py`
 

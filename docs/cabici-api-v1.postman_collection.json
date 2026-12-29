@@ -1,0 +1,2017 @@
+{
+  "info": {
+    "name": "Cabici API v1",
+    "description": "The contract-first v1 application programming interface. See docs/api-developer-guide.md for the practical authentication flow.\n\nGenerated from /api/v1/schema/ by bin/generate_api_docs.py \u2014 do not edit by hand.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "/api/v1/",
+      "item": [
+        {
+          "name": "GET /api/v1/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/auth/logout/",
+      "item": [
+        {
+          "name": "Logout and blacklist refresh token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/logout/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/auth/me/",
+      "item": [
+        {
+          "name": "Get current authenticated user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/me/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/auth/password-reset/",
+      "item": [
+        {
+          "name": "Request password reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/password-reset/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/auth/password-reset/confirm/",
+      "item": [
+        {
+          "name": "Confirm password reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/password-reset/confirm/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/auth/profile/",
+      "item": [
+        {
+          "name": "Get authenticated profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/profile/"
+          }
+        },
+        {
+          "name": "Update authenticated profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/profile/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/auth/register/",
+      "item": [
+        {
+          "name": "Register user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/register/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/auth/token/",
+      "item": [
+        {
+          "name": "Obtain JWT access and refresh tokens",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/auth/token/refresh/",
+      "item": [
+        {
+          "name": "Refresh JWT access token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token/refresh/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/club-roles/",
+      "item": [
+        {
+          "name": "GET /api/v1/club-roles/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/club-roles/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/club-roles/"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "name__icontains",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/club-roles/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/club-roles/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/club-roles/{id}/",
+      "item": [
+        {
+          "name": "GET /api/v1/club-roles/{id}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/club-roles/:id/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/club-roles/{id}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/club-roles/:id/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/club-roles/{id}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/club-roles/:id/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/club-roles/{id}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/club-roles/:id/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clubs/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/clubs/"
+              ],
+              "query": [
+                {
+                  "key": "manage_members",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "manage_races",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "manage_results",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                },
+                {
+                  "key": "slug",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "slug__icontains",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/clubs/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/pages/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/pages/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clubs/:club_slug/pages/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/clubs/{club_slug}/pages/"
+              ],
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "* `draft` - Draft\n* `published` - Published"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/clubs/{club_slug}/pages/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pages/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/pages/{slug}/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/pages/{slug}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pages/:slug/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/clubs/{club_slug}/pages/{slug}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pages/:slug/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/clubs/{club_slug}/pages/{slug}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pages/:slug/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/clubs/{club_slug}/pages/{slug}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pages/:slug/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/pointscores/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/pointscores/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clubs/:club_slug/pointscores/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/clubs/{club_slug}/pointscores/"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "name__icontains",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/clubs/{club_slug}/pointscores/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pointscores/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/pointscores/{id}/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/pointscores/{id}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pointscores/:id/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/clubs/{club_slug}/pointscores/{id}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pointscores/:id/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/clubs/{club_slug}/pointscores/{id}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pointscores/:id/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/clubs/{club_slug}/pointscores/{id}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pointscores/:id/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/pointscores/{id}/recalculate/",
+      "item": [
+        {
+          "name": "Recalculate a pointscore",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/pointscores/:id/recalculate/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/posts/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/posts/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clubs/:club_slug/posts/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/clubs/{club_slug}/posts/"
+              ],
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "published_after",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "published_before",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "* `draft` - Draft\n* `published` - Published"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/clubs/{club_slug}/posts/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/posts/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/posts/{slug}/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/posts/{slug}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/posts/:slug/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/clubs/{club_slug}/posts/{slug}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/posts/:slug/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/clubs/{club_slug}/posts/{slug}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/posts/:slug/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/clubs/{club_slug}/posts/{slug}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/posts/:slug/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/races/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/races/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clubs/:club_slug/races/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/clubs/{club_slug}/races/"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "",
+                  "description": "* `1` - Category 1 Open and State Championships\n* `2` - Category 2 Open/Masters Open/Junior Open\n* `3` - Category 3 Club/Inter-Club\n* `Junior` - Junior Club\n* `Rec` - Recreational/Timed Rides"
+                },
+                {
+                  "key": "category__in",
+                  "value": "",
+                  "description": "Multiple values may be separated by commas."
+                },
+                {
+                  "key": "date",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "date__gte",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "date__lte",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "date_after",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "date_before",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "discipline",
+                  "value": "",
+                  "description": "* `r` - Road\n* `t` - Track\n* `cx` - Cyclocross\n* `mtb` - MTB\n* `bmx` - BMX"
+                },
+                {
+                  "key": "discipline__in",
+                  "value": "",
+                  "description": "Multiple values may be separated by commas."
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": " \n\n* `d` - Draft\n* `p` - Published\n* `w` - Withdrawn\n* `c` - Cancelled"
+                },
+                {
+                  "key": "status__in",
+                  "value": "",
+                  "description": "Multiple values may be separated by commas."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/clubs/{club_slug}/races/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/races/{id}/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/races/{id}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:id/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/clubs/{club_slug}/races/{id}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:id/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/clubs/{club_slug}/races/{id}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:id/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/clubs/{club_slug}/races/{id}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:id/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/races/{race_pk}/entries/",
+      "item": [
+        {
+          "name": "Race-day entries download",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:race_pk/entries/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/races/{race_pk}/results/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/races/{race_pk}/results/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:race_pk/results/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/clubs/{club_slug}/races/{race_pk}/results/"
+              ],
+              "query": [
+                {
+                  "key": "dnf",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "grade",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "grade__icontains",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "place",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "place__gte",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "place__lte",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "place_after",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "place_before",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "rider",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                },
+                {
+                  "key": "usual_grade",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "usual_grade__icontains",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/clubs/{club_slug}/races/{race_pk}/results/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:race_pk/results/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/races/{race_pk}/results/upload/",
+      "item": [
+        {
+          "name": "Race-day results upload (replaces all results for the race)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:race_pk/results/upload/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/races/{race_pk}/results/{id}/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/races/{race_pk}/results/{id}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:race_pk/results/:id/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/clubs/{club_slug}/races/{race_pk}/results/{id}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:race_pk/results/:id/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/clubs/{club_slug}/races/{race_pk}/results/{id}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:race_pk/results/:id/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/clubs/{club_slug}/races/{race_pk}/results/{id}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/races/:race_pk/results/:id/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/user-roles/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/user-roles/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/clubs/:club_slug/user-roles/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/clubs/{club_slug}/user-roles/"
+              ],
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                },
+                {
+                  "key": "user",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/clubs/{club_slug}/user-roles/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/user-roles/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{club_slug}/user-roles/{id}/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{club_slug}/user-roles/{id}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/user-roles/:id/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/clubs/{club_slug}/user-roles/{id}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/user-roles/:id/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/clubs/{club_slug}/user-roles/{id}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/user-roles/:id/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/clubs/{club_slug}/user-roles/{id}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:club_slug/user-roles/:id/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/clubs/{slug}/",
+      "item": [
+        {
+          "name": "GET /api/v1/clubs/{slug}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:slug/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/clubs/{slug}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:slug/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/clubs/{slug}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:slug/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/clubs/{slug}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/clubs/:slug/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/pages/",
+      "item": [
+        {
+          "name": "GET /api/v1/pages/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pages/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/pages/"
+              ],
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "* `draft` - Draft\n* `published` - Published"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/pages/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pages/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/pages/{slug}/",
+      "item": [
+        {
+          "name": "GET /api/v1/pages/{slug}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pages/:slug/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/pages/{slug}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pages/:slug/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/pages/{slug}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pages/:slug/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/pages/{slug}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pages/:slug/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/racecourses/",
+      "item": [
+        {
+          "name": "GET /api/v1/racecourses/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/racecourses/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/racecourses/"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "name__icontains",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                },
+                {
+                  "key": "shortname",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "shortname__icontains",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/racecourses/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/racecourses/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/racecourses/{id}/",
+      "item": [
+        {
+          "name": "GET /api/v1/racecourses/{id}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/racecourses/:id/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/racecourses/{id}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/racecourses/:id/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/racecourses/{id}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/racecourses/:id/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/racecourses/{id}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/racecourses/:id/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/riders/",
+      "item": [
+        {
+          "name": "GET /api/v1/riders/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/riders/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/riders/"
+              ],
+              "query": [
+                {
+                  "key": "email",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "gender",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "gender__icontains",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "licenceno",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "licenceno__icontains",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "official",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Which field to use when ordering the results."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "A page number within the paginated result set."
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Number of results to return per page."
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A search term."
+                },
+                {
+                  "key": "user__first_name__icontains",
+                  "value": "",
+                  "description": ""
+                },
+                {
+                  "key": "user__last_name__icontains",
+                  "value": "",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/v1/riders/",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/riders/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/riders/sync/",
+      "item": [
+        {
+          "name": "Race-day rider sync feed (full load or delta)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/riders/sync/?...",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "/api/v1/riders/sync/"
+              ],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Cursor from a previous page's `next`"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Page size, default 200, max 1000"
+                },
+                {
+                  "key": "updated_after",
+                  "value": "",
+                  "description": "ISO 8601 timestamp; delta since this time"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "/api/v1/riders/{id}/",
+      "item": [
+        {
+          "name": "GET /api/v1/riders/{id}/",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/riders/:id/"
+          }
+        },
+        {
+          "name": "PUT /api/v1/riders/{id}/",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/riders/:id/"
+          }
+        },
+        {
+          "name": "PATCH /api/v1/riders/{id}/",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/riders/:id/"
+          }
+        },
+        {
+          "name": "DELETE /api/v1/riders/{id}/",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/riders/:id/"
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    }
+  ]
+}

@@ -668,14 +668,18 @@ every contract rule covered by an HTTP-level test.
 
 ### 2.7 API Documentation
 
-- `drf-spectacular` generating OpenAPI 3.x from annotations (schema + docs
-  already served for v1; annotations partial)
-- Interactive docs and schema at the final paths; Postman/Insomnia collection
-  generated from the schema
-- Usage guide covering auth flow, filtering, pagination, error envelope, result
-  upload and the export endpoints — `docs/api-developer-guide.md` is the
-  starting point
-- Regenerate the TypeScript client from the final spec (3.2)
+- `drf-spectacular` generating OpenAPI 3.x from annotations — schema serves at
+  `/api/v1/schema/` with zero errors and every operation annotated; Swagger UI
+  at `/api/v1/docs/`
+- Postman collection generated from the schema
+  (`bin/generate_api_docs.py` → `docs/cabici-api-v1.postman_collection.json`)
+- Usage guide covering auth flow, filtering, pagination, error envelope and
+  the race-day endpoints — `docs/api-developer-guide.md`. Bulk export endpoints
+  are not part of v1 yet (`services/exports.py` only). The generated TypeScript
+  client is **not** part of 2.7 — it is phase 3.2, regenerated from the final
+  spec once the frontend monorepo exists
+
+**Status (2026-12): landed on `feature/phase2.7-api-docs`.**
 
 **Success Criteria:** interactive docs; every endpoint documented with examples.
 

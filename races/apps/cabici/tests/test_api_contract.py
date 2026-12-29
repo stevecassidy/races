@@ -34,6 +34,7 @@ class V1ContractTests(APITestCase):
         self.assertIn("auth_password_reset", payload)
         self.assertIn("auth_password_reset_confirm", payload)
         self.assertIn("schema", payload)
+        self.assertIn("rider_sync", payload)
         # club-owned collections are nested under a club slug, so the root
         # must not advertise global collection endpoints except riders, which
         # is intentionally global for race-day entry lookup
@@ -200,6 +201,9 @@ class V1ContractTests(APITestCase):
         self.assertIn("/api/v1/racecourses/", schema["paths"])
         self.assertIn("/api/v1/clubs/{club_slug}/races/", schema["paths"])
         self.assertIn("/api/v1/clubs/{club_slug}/races/{race_pk}/results/", schema["paths"])
+        self.assertIn("/api/v1/clubs/{club_slug}/races/{race_pk}/results/upload/", schema["paths"])
+        self.assertIn("/api/v1/clubs/{club_slug}/races/{race_pk}/entries/", schema["paths"])
+        self.assertIn("/api/v1/riders/sync/", schema["paths"])
         self.assertIn("/api/v1/clubs/{club_slug}/user-roles/", schema["paths"])
         self.assertIn("/api/v1/clubs/{club_slug}/pointscores/", schema["paths"])
         self.assertIn("/api/v1/auth/token/", schema["paths"])

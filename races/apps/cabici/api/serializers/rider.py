@@ -1,6 +1,7 @@
 """Global rider serializer pair (cross-club race-day identity)."""
 
 from django.contrib.auth.models import User
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from races.apps.cabici.models import Rider
@@ -85,6 +86,7 @@ class RiderSyncSerializer(serializers.Serializer):
     def get_grades(self, obj) -> dict:
         return {cg.club.slug: cg.grade for cg in obj.clubgrade_set.all()}
 
+    @extend_schema_field(MembershipSyncSerializer(allow_null=True))
     def get_membership(self, obj):
         membership = obj.current_membership
         if membership is None:
