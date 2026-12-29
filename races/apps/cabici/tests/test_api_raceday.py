@@ -7,6 +7,7 @@ Contract: ``docs/api-contract.md`` § Race-day contract.
 """
 
 import datetime
+from urllib.parse import quote
 
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -350,3 +351,155 @@ class RaceDayContractTests(APITestCase):
         self.race.refresh_from_db()
         self.assertIsNotNone(self.race.results_uploaded_at)
         self.assertLessEqual(self.race.results_uploaded_at, timezone.now())
+
+
+class RiderSyncTests(APITestCase):
+    """GET /api/v1/riders/sync/ — the 2.6 delta-sync feed."""
+
+    fixtures = ["clubs", "courses", "races", "users", "riders", "membership", "clubroles", "clubgrades"]
+
+    def setUp(self):
+        self.club = Club.objects.get(pk=63)
+        self.other_club = Club.objects.get(pk=64)
+        self.official_user = User.objects.create_user("sync-official", password="test-password")
+        Rider.objects.create(user=self.official_user, club=self.club, official=True)
+        self.member_user = User.objects.create_user("sync-member", password="test-password")
+        Rider.objects.create(user=self.member_user, club=self.club, official=False)
+        self.url = "/api/v1/riders/sync/"
+
+    def test_sync_requires_authentication(self):
+        response = self.client.get(self.url)
+        self.assertEqual(401, response.status_code)
+
+    def test_sync_requires_official(self):
+        self.client.force_authenticate(self.member_user)
+        response = self.client.get(self.url)
+        self.assertEqual(403, response.status_code)
+
+    def test_full_load_returns_every_rider_in_race_day_shape(self):
+        self.client.force_authenticate(self.official_user)
+        response = self.client.get(f"{self.url}?page_size=1000")
+
+        self.assertEqual(200, response.status_code)
+        body = response.json()
+        self.assertIn("server_time", body)
+        self.assertIsNone(body["next"])
+        self.assertEqual([], body["deleted"])
+        self.assertEqual(Rider.objects.count(), len(body["results"]))
+
+        rider = Rider.objects.select_related("user", "club").prefetch_related("clubgrade_set__club").first()
+        entry = next(e for e in body["results"] if e["id"] == rider.pk)
+        self.assertEqual(rider.user.first_name, entry["first_name"])
+        self.assertEqual(rider.user.last_name, entry["last_name"])
+        self.assertEqual(rider.club.slug, entry["club_slug"])
+        self.assertEqual(rider.licenceno, entry["licenceno"])
+        self.assertEqual({cg.club.slug: cg.grade for cg in rider.clubgrade_set.all()}, entry["grades"])
+        self.assertIn("updated", entry)
+        membership = rider.current_membership
+        if membership is None:
+            self.assertIsNone(entry["membership"])
+        else:
+            self.assertEqual(membership.category, entry["membership"]["category"])
+            self.assertEqual(membership.club.slug, entry["membership"]["club_slug"])
+            self.assertEqual(membership.allows_racing, entry["membership"]["allows_racing"])
+            self.assertEqual(membership.source, entry["membership"]["source"])
+
+    def test_delta_returns_only_changed_riders(self):
+        from django.utils import timezone as tz
+
+        rider = Rider.objects.filter(club=self.club).exclude(user=self.official_user).first()
+        Rider.objects.exclude(pk=rider.pk).update(updated="2020-01-01T00:00:00Z")
+        rider.updated = tz.now()
+        rider.save()
+
+        self.client.force_authenticate(self.official_user)
+        since = quote((tz.now() - datetime.timedelta(minutes=1)).isoformat())
+        response = self.client.get(f"{self.url}?updated_after={since}")
+
+        self.assertEqual(200, response.status_code)
+        ids = [e["id"] for e in response.json()["results"]]
+        self.assertIn(rider.pk, ids)
+        self.assertNotIn(rider.pk - 1, ids) if rider.pk > 1 else None
+
+    def test_cursor_pagination_is_stable_when_a_rider_changes_mid_sync(self):
+        """A rider edited during the sync must not be skipped or repeated."""
+
+        from django.utils import timezone as tz
+
+        self.client.force_authenticate(self.official_user)
+        seen = []
+        url = f"{self.url}?page_size=5"
+        pages = 0
+        while url:
+            response = self.client.get(url)
+            self.assertEqual(200, response.status_code)
+            body = response.json()
+            seen.extend(e["id"] for e in body["results"])
+            if pages == 0 and body["next"]:
+                # simulate a mid-sync edit: bump the last rider of page one; it
+                # may reappear later (merge by id makes that harmless) but no
+                # rider may be skipped
+                last = Rider.objects.get(pk=body["results"][-1]["id"])
+                Rider.objects.filter(pk=last.pk).update(updated=tz.now())
+            url = body["next"]
+            pages += 1
+            self.assertLess(pages, 100)
+
+        self.assertEqual(set(Rider.objects.values_list("pk", flat=True)), set(seen))
+
+    def test_delta_reports_deleted_riders_as_tombstones(self):
+        from django.utils import timezone as tz
+
+        rider = Rider.objects.filter(club=self.club).exclude(user=self.official_user).first()
+        rider_id = rider.pk
+        since = quote((tz.now() - datetime.timedelta(minutes=1)).isoformat())
+
+        self.client.force_authenticate(self.official_user)
+        # sanity: not yet reported
+        body = self.client.get(f"{self.url}?updated_after={since}").json()
+        self.assertNotIn(rider_id, [d["id"] for d in body["deleted"]])
+
+        rider.delete()  # fires the post_delete signal
+
+        body = self.client.get(f"{self.url}?updated_after={since}").json()
+        deleted = {d["id"]: d for d in body["deleted"]}
+        self.assertIn(rider_id, deleted)
+        self.assertIsNone(deleted[rider_id]["replaced_by"])
+        # and the rider is gone from the delta results
+        self.assertNotIn(rider_id, [e["id"] for e in body["results"]])
+
+    def test_delta_reports_merged_rider_with_replaced_by(self):
+        from django.utils import timezone as tz
+
+        keeper = Rider.objects.filter(club=self.club).exclude(user=self.official_user).first()
+        gone = Rider.objects.filter(club=self.other_club).exclude(user=self.official_user).first()
+        since = quote((tz.now() - datetime.timedelta(minutes=1)).isoformat())
+
+        from races.apps.cabici.models import RiderTombstone
+
+        gone_id = gone.pk
+        RiderTombstone.objects.create(rider_id=gone_id, replaced_by=keeper, deleted_at=tz.now())
+        gone.delete()  # signal keeps the replaced_by set by the merge
+
+        self.client.force_authenticate(self.official_user)
+        body = self.client.get(f"{self.url}?updated_after={since}").json()
+        deleted = {d["id"]: d for d in body["deleted"]}
+        self.assertEqual(keeper.pk, deleted[gone_id]["replaced_by"])
+
+    def test_updated_after_older_than_retention_is_410(self):
+        self.client.force_authenticate(self.official_user)
+        old = quote((timezone.now() - datetime.timedelta(days=401)).isoformat())
+        response = self.client.get(f"{self.url}?updated_after={old}")
+        self.assertEqual(410, response.status_code)
+
+    def test_updated_after_malformed_or_naive_is_400(self):
+        self.client.force_authenticate(self.official_user)
+        for bad in ("not-a-date", "2026-12-20T10:00:00"):  # naive: no timezone
+            with self.subTest(bad=bad):
+                response = self.client.get(f"{self.url}?updated_after={bad}")
+                self.assertEqual(400, response.status_code)
+
+    def test_bad_cursor_is_400(self):
+        self.client.force_authenticate(self.official_user)
+        response = self.client.get(f"{self.url}?cursor=%%%not-base64%%%")
+        self.assertEqual(400, response.status_code)
