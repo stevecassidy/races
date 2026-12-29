@@ -1,7 +1,6 @@
 #!/usr/bin/python
 
 from django.contrib.auth.models import User
-from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from races.apps.cabici.models import Club, ClubRole, PointScore, Race, RaceCourse, Rider, UserRole
@@ -51,11 +50,8 @@ class V1ContractTests(APITestCase):
         self.assertGreater(len(clubs), 0)
         self.assertIn("slug", clubs[0])
 
-    def test_riders_endpoint_supports_delta_sync(self):
-        """C8: riders carry their delta-sync timestamp and `?changed=` filters on it"""
-
-        rider = Rider.objects.filter(club=self.club).first()
-        Rider.objects.filter(pk__lt=rider.pk).update(updated="2020-01-01T00:00:00Z")
+    def test_riders_endpoint_carries_delta_sync_timestamp(self):
+        """C8: riders carry the `updated` timestamp the 2.6 sync feed filters on"""
 
         response = self.client.get("/api/v1/riders/")
 
@@ -64,22 +60,11 @@ class V1ContractTests(APITestCase):
         self.assertTrue(riders)
         self.assertIn("updated", riders[0])
 
-        # a timestamp just after the fixture default returns only the touched rider
-        since = int(timezone.now().timestamp()) - 60
-        changed = self.client.get(f"/api/v1/riders/?changed={since}")
+        # the legacy ?changed= filter is gone from /riders/; delta sync is
+        # GET /riders/sync/?updated_after=<iso8601> (covered in test_api_raceday)
+        changed = self.client.get("/api/v1/riders/?changed=123")
         self.assertEqual(200, changed.status_code)
-        changed_ids = [entry["id"] for entry in changed.json()["results"]]
-        self.assertIn(rider.pk, changed_ids)
-        self.assertNotIn(rider.pk - 1, changed_ids)
-
-        # a future timestamp returns nothing
-        future = self.client.get(f"/api/v1/riders/?changed={int(timezone.now().timestamp()) + 60}")
-        self.assertEqual(200, future.status_code)
-        self.assertEqual([], future.json()["results"])
-
-        # a malformed timestamp is rejected, not a 500
-        bad = self.client.get("/api/v1/riders/?changed=not-a-timestamp")
-        self.assertEqual(400, bad.status_code)
+        self.assertIn("results", changed.json())
 
     def test_list_endpoints_are_paginated(self):
         """2.4: every list endpoint returns the page envelope, not a bare array."""

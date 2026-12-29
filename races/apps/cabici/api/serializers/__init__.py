@@ -20,7 +20,13 @@ from .results import (
     ResultUploadResponseSerializer,
     ResultUploadSerializer,
 )
-from .rider import RiderSerializer, RiderWriteSerializer
+from .rider import (
+    RiderSerializer,
+    RiderSyncPageSerializer,
+    RiderSyncSerializer,
+    RiderTombstoneSerializer,
+    RiderWriteSerializer,
+)
 from .roles import ClubRoleSerializer, ClubRoleWriteSerializer, UserRoleSerializer, UserRoleWriteSerializer
 
 __all__ = [
@@ -28,6 +34,9 @@ __all__ = [
     "ClubWriteSerializer",
     "RiderSerializer",
     "RiderWriteSerializer",
+    "RiderSyncSerializer",
+    "RiderSyncPageSerializer",
+    "RiderTombstoneSerializer",
     "RaceSerializer",
     "RaceWriteSerializer",
     "PointScoreSerializer",

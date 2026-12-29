@@ -28,6 +28,7 @@ from races.apps.cabici.api.views import (
     RaceCourseViewSet,
     RaceResultViewSet,
     RaceViewSet,
+    RiderSyncView,
     RiderViewSet,
     UserRoleViewSet,
     api_root,
@@ -56,6 +57,7 @@ urlpatterns = [
     ),
     path("racecourses/", RaceCourseViewSet.as_view({"get": "list", "post": "create"}), name="race-course-list"),
     path("riders/", RiderViewSet.as_view({"get": "list", "post": "create"}), name="rider-list"),
+    path("riders/sync/", RiderSyncView.as_view(), name="rider-sync"),
     path(
         "riders/<int:pk>/",
         RiderViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),

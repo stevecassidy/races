@@ -88,7 +88,7 @@ are specified in [Race-day contract (2.6)](#race-day-contract-26) below.
 
 ## Race-day contract (2.6)
 
-Status: designed 2026-12; upload/download implemented (PR 2, checklist 2.6); rider sync feed pending (PR 3).
+Status: designed 2026-12; implemented (PRs 2 and 3, checklist 2.6).
 
 The race-day app (`apps/raceday`, vendored in 4.7) works offline at the track:
 it caches every rider locally, records entries and results on a tablet, and

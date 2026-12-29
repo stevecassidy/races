@@ -408,13 +408,16 @@ over together; the deployed client keeps being served by `master` until then.
 - [x] Download endpoint (PR 2): `GET /api/v1/clubs/<slug>/races/<id>/entries/`
   - Unpaginated; entries keyed by `rider_id`; `grade_change` derived
   - `results_count` / `results_uploaded_at` for the client overwrite warning
-- [ ] Rider sync feed (PR 3): `GET /api/v1/riders/sync/?updated_after=<iso8601>`
-  - Club officials only; cursor pagination on `(updated, id)`; `server_time`
-    watermark; full race-day rider shape (names, club slug, grades, current
-    membership)
-  - Tombstones (with `replaced_by`) on delta responses; `410` past 400-day
-    retention
-  - Remove `?changed=` from `GET /riders/`
+- [x] Rider sync feed (PR 3, `test_api_raceday.py`):
+  `GET /api/v1/riders/sync/?updated_after=<iso8601>`
+  - Club officials only (`AnyClubOfficialPermission`); cursor pagination on
+    `(updated, id)` with `next` links; `server_time` watermark; full race-day
+    rider shape (names, club slug, licenceno, grades, current membership)
+  - Tombstones (with `replaced_by` after a merge) on the first page of a delta;
+    pruned past 400-day retention; `410` for an older watermark, `400` for a
+    malformed/naive `updated_after` or cursor
+  - `?changed=` removed from `GET /riders/` (legacy `/api/riders/?changed=`
+    stays until 2.8)
 - [ ] Legacy `api.py` + DRF token auth deleted on this branch once the new API
   covers the surface (2.8); production keeps the `master` copy until cutover
 - [ ] Client-side fixes on vendoring (4.7): **D1** (`newriders` vs `riders`),

@@ -107,6 +107,19 @@ class ClubOfficialPermission(BasePermission):
         return user_is_club_official(request.user, owner)
 
 
+class AnyClubOfficialPermission(BasePermission):
+    """Allow only authenticated club officials (of any club) or superusers.
+
+    Used for the race-day rider sync feed (2.6): a bulk export of every rider
+    with membership status, so it is not a public read.
+    """
+
+    message = "Only a club official may access this."
+
+    def has_permission(self, request, view) -> bool:
+        return user_is_club_official(request.user)
+
+
 class SuperuserWritePermission(BasePermission):
     """Allow reads publicly and writes only to superusers.
 

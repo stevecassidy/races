@@ -23,7 +23,7 @@ from .membership import UserRoleViewSet
 from .pointscore import PointScoreViewSet
 from .race import RaceViewSet
 from .results import RaceResultViewSet
-from .rider import RiderViewSet
+from .rider import RiderSyncView, RiderViewSet
 from .root import api_root
 
 __all__ = [
@@ -35,6 +35,7 @@ __all__ = [
     "ClubRoleViewSet",
     "RaceCourseViewSet",
     "RiderViewSet",
+    "RiderSyncView",
     "RaceViewSet",
     "PointScoreViewSet",
     "RaceResultViewSet",

@@ -659,7 +659,8 @@ tombstones for deleted riders.
   vendoring (4.7)
 
 **Delivery:** three PRs — (1) contract doc, (2) upload + download +
-membership verification, (3) rider sync feed + tombstones.
+membership verification, (3) rider sync feed + tombstones. **All three landed
+(2026-12).**
 
 **Success Criteria:** race-day operations served by `api/views/results.py` (not
 the legacy module); offline behaviour preserved; repeat uploads idempotent;
