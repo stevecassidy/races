@@ -187,7 +187,7 @@ class Race(models.Model):
     def get_absolute_url(self):
         # the template race page is retired; point at the API resource so the
         # admin "View on site" shortcut does not raise NoReverseMatch (A3)
-        return reverse("race-detail", kwargs={"pk": self.id})
+        return reverse("v1:race-detail", kwargs={"club_slug": self.club.slug, "pk": self.id})
 
     def duplicate(self):
         """Create a race just like this one with a slightly modified title
@@ -314,7 +314,9 @@ class RiderManager(models.Manager):
                 else (
                     MEMBERSHIP_CATEGORY_RIDE
                     if "Ride" in category_text
-                    else MEMBERSHIP_CATEGORY_CLUB if "Club" in category_text else MEMBERSHIP_CATEGORY_RIDE
+                    else MEMBERSHIP_CATEGORY_CLUB
+                    if "Club" in category_text
+                    else MEMBERSHIP_CATEGORY_RIDE
                 )
             )
             expiry = row[fields["end_date"]]
@@ -418,7 +420,7 @@ class Rider(models.Model):
     def get_absolute_url(self):
         # the template rider page is retired; point at the API resource so the
         # admin "View on site" shortcut does not raise NoReverseMatch (A3)
-        return reverse("rider-detail", kwargs={"pk": self.pk})
+        return reverse("v1:rider-detail", kwargs={"pk": self.pk})
 
     def __str__(self):
         return self.user.first_name + " " + self.user.last_name
