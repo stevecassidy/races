@@ -16,7 +16,7 @@ frontend/
     api-client/           # GENERATED TS client for the v1 OpenAPI schema (3.2)
   apps/
     manage/               # management SPA (React 18 + Vite + TS + MUI) — Phase 4
-    raceday/              # placeholder until vendored in 4.7
+    raceday/              # vendored race-day app (mounted at /raceday/)
     web/                  # Astro presentation site (React islands) — Phase 5
 ```
 

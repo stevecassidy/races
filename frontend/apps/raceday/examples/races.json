@@ -1,0 +1,640 @@
+[
+  {
+    "id": 3637,
+    "url": "https://test.cabici.net/api/races/3637/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 4,
+      "name": "Lansdowne Park",
+      "shortname": "Lansdowne",
+      "location": "-33.89962929570353,150.97582697868347"
+    },
+    "title": "Graded Criterium",
+    "date": "2026-03-01",
+    "signontime": "06:45:00",
+    "starttime": "7:45am C/E-9am A/B",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 12336,
+          "name": "Jack Yuen"
+        }
+      ],
+      "Duty Officer": [
+        {
+          "id": 13251,
+          "name": "Steven Higgins"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 15857,
+          "name": "Alex Herrmann"
+        },
+        {
+          "id": 12779,
+          "name": "Andrew Caithness"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": 15,
+      "display": "WaratahMastersCC 2026 Pointscore"
+    }
+  },
+  {
+    "id": 3636,
+    "url": "https://test.cabici.net/api/races/3636/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 9,
+      "name": "Heffron Park Maroubra",
+      "shortname": "Heffron",
+      "location": "-33.950293211393344,151.23741749814758"
+    },
+    "title": "Graded Criterium",
+    "date": "2026-02-22",
+    "signontime": "06:30:00",
+    "starttime": "7:30am C/E-8.30am A/B",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 15648,
+          "name": "Tom Clayton"
+        }
+      ],
+      "Duty Officer": [
+        {
+          "id": 12412,
+          "name": "Stephen Price"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 17793,
+          "name": "Joseph Smith"
+        },
+        {
+          "id": 16317,
+          "name": "Brendan Brodie"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": 15,
+      "display": "WaratahMastersCC 2026 Pointscore"
+    }
+  },
+  {
+    "id": 3635,
+    "url": "https://test.cabici.net/api/races/3635/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 34,
+      "name": "Sydney Motorsport Park North Circuit, Eastern Creek",
+      "shortname": "SMSP North",
+      "location": "-33.80272298036143,150.8697468789734"
+    },
+    "title": "Graded Criterium",
+    "date": "2026-02-15",
+    "signontime": "06:00:00",
+    "starttime": "7:00am",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 12483,
+          "name": "Paul Tunnicliff"
+        }
+      ],
+      "Duty Officer": [
+        {
+          "id": 13956,
+          "name": "Jeffrey Clarkeburn"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 16320,
+          "name": "Peter Truong"
+        },
+        {
+          "id": 13480,
+          "name": "Chris Mercurio"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": 15,
+      "display": "WaratahMastersCC 2026 Pointscore"
+    }
+  },
+  {
+    "id": 3634,
+    "url": "https://test.cabici.net/api/races/3634/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 4,
+      "name": "Lansdowne Park",
+      "shortname": "Lansdowne",
+      "location": "-33.89962929570353,150.97582697868347"
+    },
+    "title": "Graded Criterium",
+    "date": "2026-02-08",
+    "signontime": "06:45:00",
+    "starttime": "7:45am7:45am C/E-9:00am A/B",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 14775,
+          "name": "Ian J Thomas"
+        }
+      ],
+      "Duty Officer": [
+        {
+          "id": 15810,
+          "name": "Rodd Clarke"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 15652,
+          "name": "Colin Petrie"
+        },
+        {
+          "id": 17451,
+          "name": "Rusom Okubazgi"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": 15,
+      "display": "WaratahMastersCC 2026 Pointscore"
+    }
+  },
+  {
+    "id": 3633,
+    "url": "https://test.cabici.net/api/races/3633/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 35,
+      "name": "Dragway Full Circuit (entry Gate A)",
+      "shortname": "Dragway Full",
+      "location": "-33.80939129946933,150.86702175461426"
+    },
+    "title": "Scratch Race",
+    "date": "2026-02-01",
+    "signontime": "07:00:00",
+    "starttime": "8:00am",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 13886,
+          "name": "Paul King"
+        }
+      ],
+      "Duty Officer": [
+        {
+          "id": 15651,
+          "name": "Chris Chow"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 17605,
+          "name": "Robert Johnson"
+        },
+        {
+          "id": 12909,
+          "name": "Annie Simmons"
+        },
+        {
+          "id": 13623,
+          "name": "Brian Nielsen"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": 15,
+      "display": "WaratahMastersCC 2026 Pointscore"
+    }
+  },
+  {
+    "id": 3680,
+    "url": "https://test.cabici.net/api/races/3680/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 6,
+      "name": "Sydney Motorsport Park Full GP Circuit, Eastern Creek",
+      "shortname": "SMSP Full",
+      "location": "-33.80285688307698,150.86983617249143"
+    },
+    "title": "Graded Criterium (Reverse Hilltop Finish)",
+    "date": "2026-01-26",
+    "signontime": "06:00:00",
+    "starttime": "7:00am",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 14896,
+          "name": "Paul Glover"
+        }
+      ],
+      "Duty Officer": [
+        {
+          "id": 12421,
+          "name": "Philip Baldwin"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 15200,
+          "name": "Stuart Farquharson"
+        },
+        {
+          "id": 16715,
+          "name": "Gavin Davie"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": null,
+      "display": ""
+    }
+  },
+  {
+    "id": 3632,
+    "url": "https://test.cabici.net/api/races/3632/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 6,
+      "name": "Sydney Motorsport Park Full GP Circuit, Eastern Creek",
+      "shortname": "SMSP Full",
+      "location": "-33.80285688307698,150.86983617249143"
+    },
+    "title": "Graded Criterium",
+    "date": "2026-01-25",
+    "signontime": "06:00:00",
+    "starttime": "7:00am",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 13886,
+          "name": "Paul King"
+        }
+      ],
+      "Duty Officer": [
+        {
+          "id": 14210,
+          "name": "Leslie Boroczky"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 13382,
+          "name": "Clayton Butler"
+        },
+        {
+          "id": 17605,
+          "name": "Robert Johnson"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": null,
+      "display": ""
+    }
+  },
+  {
+    "id": 3631,
+    "url": "https://test.cabici.net/api/races/3631/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 9,
+      "name": "Heffron Park Maroubra",
+      "shortname": "Heffron",
+      "location": "-33.950293211393344,151.23741749814758"
+    },
+    "title": "Graded Criterium",
+    "date": "2026-01-18",
+    "signontime": "06:30:00",
+    "starttime": "7:30am C/E-8:30am A/B",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 15648,
+          "name": "Tom Clayton"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 13929,
+          "name": "Chris Fowler"
+        },
+        {
+          "id": 14857,
+          "name": "Michael Shelley"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": null,
+      "display": ""
+    }
+  },
+  {
+    "id": 3630,
+    "url": "https://test.cabici.net/api/races/3630/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 4,
+      "name": "Lansdowne Park",
+      "shortname": "Lansdowne",
+      "location": "-33.89962929570353,150.97582697868347"
+    },
+    "title": "Graded Criterium",
+    "date": "2026-01-11",
+    "signontime": "06:45:00",
+    "starttime": "7:45am C/E-9:00am A/B",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 15020,
+          "name": "Joanne Cameron"
+        }
+      ],
+      "Duty Officer": [
+        {
+          "id": 13437,
+          "name": "John Tillett"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 15149,
+          "name": "Tim Robertson"
+        },
+        {
+          "id": 15982,
+          "name": "Ken West"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": null,
+      "display": ""
+    }
+  },
+  {
+    "id": 3629,
+    "url": "https://test.cabici.net/api/races/3629/",
+    "club": {
+      "name": "Waratah Masters CC",
+      "id": 62,
+      "slug": "WaratahMastersCC",
+      "manage_members": true
+    },
+    "location": {
+      "id": 4,
+      "name": "Lansdowne Park",
+      "shortname": "Lansdowne",
+      "location": "-33.89962929570353,150.97582697868347"
+    },
+    "title": "Graded Criterium",
+    "date": "2026-01-04",
+    "signontime": "06:45:00",
+    "starttime": "7:45am C/E-9:00am A/B",
+    "website": "",
+    "status": "p",
+    "description": "",
+    "officials": {
+      "Commissaire": [
+        {
+          "id": 12336,
+          "name": "Jack Yuen"
+        }
+      ],
+      "Duty Officer": [
+        {
+          "id": 15749,
+          "name": "Rob Stevenson"
+        }
+      ],
+      "Duty Helper": [
+        {
+          "id": 17756,
+          "name": "Shane Hermann"
+        },
+        {
+          "id": 17640,
+          "name": "Craig Cremen"
+        }
+      ]
+    },
+    "discipline": {
+      "key": "r",
+      "display": "Road"
+    },
+    "category": {
+      "key": "3",
+      "display": "Category 3 Club/Inter-Club"
+    },
+    "licencereq": {
+      "key": "em.mw",
+      "display": "Elite or Masters Men & Women"
+    },
+    "grading": "A,B,C,D,E,F",
+    "pointscore": {
+      "key": null,
+      "display": ""
+    }
+  }
+]

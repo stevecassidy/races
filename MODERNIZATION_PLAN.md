@@ -792,9 +792,14 @@ testable against the real API.
 Mechanics and fixes tracked in
 [checklist 4.7](MODERNIZATION_CHECKLIST.md):
 
-- Vendor with history preserved — `git subtree add
-  --prefix=frontend/apps/raceday <repo> main`; do **not** copy files, losing the
-  blame history loses the D1/D2 provenance evidence
+- Vendor by **source copy** (DECIDED 2026-12-30, supersedes the earlier
+  `git subtree add` recommendation): upstream
+  `stevecassidy/cabici-raceday-react` remains the production deployment, and
+  future upstream changes are re-synced by copying again. The D1/D2 provenance
+  evidence lives in MODEL_REVIEW.md, so in-repo blame history is not required.
+  Landed as a copy of upstream `main` @ `7fb7ab9` into `frontend/apps/raceday`
+  (Phase 3 placeholder removed), with `package.json` adapted to the workspace
+  (`@cabici/raceday`; root `packageManager` + `.nvmrc` govern)
 - **Mount on a subpath** (`/raceday/`) — required by same-origin and **not
   configured today**: no `base` in `vite.config.ts`, no `basename` on
   `BrowserRouter`, a catch-all `<Route path="*">`, and a PWA service worker

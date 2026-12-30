@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img"
+  aria-label="Cabici Race Manager icon">
+  <defs>
+    <linearGradient id="bg" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="36" fill="url(#bg)" />
+  <circle cx="96" cy="58" r="28" fill="#f8fafc" />
+  <path d="M48 136c6-28 27-42 48-42s42 14 48 42" fill="#f8fafc" />
+  <path d="M82 86h28v10H82zm-14 20h56v10H68z" fill="#1d4ed8" opacity="0.8" />
+  <path d="M60 148h72v10H60z" fill="#dbeafe" opacity="0.95" />
+</svg>

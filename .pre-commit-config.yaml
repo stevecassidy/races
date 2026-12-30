@@ -36,6 +36,9 @@ repos:
         entry: ruff check --fix --force-exclude
         language: system
         types: [python]
+        # explicit filenames bypass pyproject excludes; the frontend monorepo
+        # (vendored raceday app included) is JS/TS, not backend Python.
+        exclude: ^(frontend/|races/apps/cabici/migrations/)
 
       - id: black
         name: black
@@ -44,7 +47,7 @@ repos:
         types: [python]
         # pre-commit passes explicit filenames, which bypasses black's
         # extend-exclude in pyproject.toml.
-        exclude: ^races/apps/cabici/migrations/
+        exclude: ^(frontend/|races/apps/cabici/migrations/)
 
       # Mirror CI on push so style/lint failures are caught locally first.
       - id: ruff-ci

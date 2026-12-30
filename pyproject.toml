@@ -11,6 +11,7 @@ extend-exclude = '''
 /(
     \.venv
   | result-uploads
+  | frontend
   | races/apps/cabici/migrations
 )/
 '''
@@ -21,6 +22,9 @@ target-version = "py314"
 extend-exclude = [
     ".venv",
     "result-uploads",
+    # The frontend monorepo (incl. the vendored raceday app) is JS/TS, not
+    # held to backend Python style.
+    "frontend",
     # Historical migrations are machine generated and left unformatted.
     "races/apps/cabici/migrations",
 ]
