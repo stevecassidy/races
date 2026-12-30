@@ -32,6 +32,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Must come before setup-node: node-version-file installs a fresh Node
+      # whose bin dir shadows the runner image's pnpm, which otherwise makes
+      # setup-node's `cache: pnpm` fail with "Unable to locate executable
+      # file: pnpm".
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          # Version read from the packageManager field (pnpm@12.16.1)
+          package_json_file: frontend/package.json
+          run_install: false
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
