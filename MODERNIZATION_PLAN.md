@@ -743,8 +743,9 @@ release train as routine feature work.
 Tasks (workspace/tooling, `api-client`, deferred `ui`, app scaffolds) are
 tracked in [checklist 3.1–3.4](MODERNIZATION_CHECKLIST.md): pnpm workspaces root,
 Node pinned, shared TS/ESLint/Prettier configs, frontend CI with path filters,
-`.devcontainer` refresh (still Python 3.10), generated client package, and the
-`apps/manage` + `apps/web` scaffolds.
+generated client package, and the `apps/manage` + `apps/web` scaffolds.
+(The `.devcontainer` was removed during Phase 3 — it was not used in practice;
+Node is pinned via `frontend/.nvmrc` + the `packageManager` field instead.)
 
 **Success Criteria:** both React apps build and test green in this repo's CI;
 one shared generated client; no hand-written API types left in either app.

@@ -18,8 +18,6 @@ repos:
       - id: check-added-large-files
       - id: check-merge-conflict
       - id: check-json
-        # devcontainer files are JSONC (comments are allowed)
-        exclude: ^\.devcontainer/
       - id: check-yaml
         # vcr cassettes carry python/unicode tags that PyYAML cannot load
         exclude: ^fixtures/vcr_cassettes/

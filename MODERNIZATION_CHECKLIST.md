@@ -17,10 +17,9 @@ integration branch and is never committed to directly. Production remains stable
 on `master` until the single cutover. See
 [MODERNIZATION_PLAN.md](MODERNIZATION_PLAN.md) → Branch Strategy.
 
-**Status refreshed 2026-12-15:** PR #32 (C3 club-official write permissions on
-the v1 API) and PR #33 (2.1 completion: C8 delta-sync exposure, C11 batched
-pointscore) merged into `modernization`. Phase 1 and 2.0–2.1 complete; 2.2–2.4
-partially landed; Phases 3–7 not started.
+**Status refreshed 2026-12-30:** Phase 3 (frontend monorepo + app scaffolds,
+devcontainer removed) landed on `modernization`. Phase 1 and 2.0–2.1 complete;
+2.2–2.4 partially landed; Phases 4–7 not started.
 
 ---
 
@@ -455,36 +454,45 @@ over together; the deployed client keeps being served by `master` until then.
 
 ---
 
-## Phase 3: Frontend Monorepo Setup — not started
+## Phase 3: Frontend Monorepo Setup — done 2026-12-30
 
 ### 3.1 Workspace & Tooling
 
-- [ ] Root `package.json` with pnpm workspaces (`frontend/apps/*`,
-  `frontend/packages/*`); Node pinned (`.nvmrc` / `packageManager` field)
-- [ ] Shared TypeScript, ESLint, Prettier configs at `frontend/` level
-- [ ] Frontend CI workflow: `pnpm install --frozen-lockfile`, `lint`,
-  `tsc --noEmit`, `vitest run`, `build`; path filters so Python CI skips on
-  `frontend/**` changes and vice versa
-- [ ] Update `.devcontainer` for the monorepo (Node + Python; still Python 3.10
-  today)
+- [x] Root `package.json` with pnpm workspaces (`frontend/apps/*`,
+  `frontend/packages/*`); Node 24 pinned (`frontend/.nvmrc` + `packageManager:
+  pnpm@12.16.1`)
+- [x] Shared TypeScript, ESLint, Prettier configs at `frontend/` level
+  (`tsconfig.base.json`, `eslint.config.js`, `.prettierrc`)
+- [x] Frontend CI workflow (`.github/workflows/frontend-ci.yml`: `pnpm install
+  --frozen-lockfile`, `lint`, `format:check`, `tsc`, `vitest run`, `build`);
+  path filters so Python CI skips on `frontend/**` changes (`paths-ignore` in
+  `ci.yml`) and vice versa (`paths` in `frontend-ci.yml`)
+- [x] `.devcontainer`/`dot.devcontainer` removed (2026-12-30) — not used in
+  practice; Node 24 pinned via `frontend/.nvmrc` + `packageManager` instead
 
 ### 3.2 Package: `api-client`
 
-- [ ] Generate from the Django OpenAPI schema (using `openapi-typescript` or
-  `orval`)
+- [x] Package scaffolded at `frontend/packages/api-client` with a `generate`
+  script (`bin/develop.py spectacular` → `openapi-typescript`) — 2026-12-30;
+  generated `src/api.gen.ts` intentionally not committed until an app first
+  consumes it
 - [ ] Versioned alongside the API — CI contract test ensures sync (2.8)
 - [ ] Consumed by all three apps
 
 ### 3.3 Package: `ui` (deferred)
 
-- [ ] Create when a second consumer needs shared components
+- [ ] Create when a second consumer needs shared components (still deferred
+  2026-12-30)
 - [ ] MUI theme + common components (buttons, forms, tables, layouts)
 
 ### 3.4 App Scaffolds
 
-- [ ] `frontend/apps/manage/` — Vite + React 18 + TS + MUI scaffold
-- [ ] `frontend/apps/web/` — Astro + React + TS scaffold
-- [ ] `frontend/apps/raceday/` — deferred to 4.7 (vendoring)
+- [x] `frontend/apps/manage/` — Vite + React 18 + TS + MUI + Vitest scaffold
+  (minimal page, builds/tests green) — 2026-12-30
+- [x] `frontend/apps/web/` — Astro + React islands + TS scaffold (minimal page)
+  — 2026-12-30
+- [x] `frontend/apps/raceday/` — Phase 3 placeholder scaffold (same stack) —
+  2026-12-30; the production app is vendored over it in 4.7
 
 ---
 
@@ -545,7 +553,9 @@ over together; the deployed client keeps being served by `master` until then.
 
 ### 4.7 `apps/raceday` — Vendor & Integrate
 
-- [ ] `git subtree add --prefix=frontend/apps/raceday
+- [ ] `git rm -r frontend/apps/raceday` first (remove the Phase 3 placeholder —
+      `git subtree add` fails if the prefix already exists in the tree), then
+      `git subtree add --prefix=frontend/apps/raceday
       stevecassidy/cabici-raceday-react main` (preserve history — the blame is
       the D1/D2 provenance evidence)
 - [ ] Integrate `packages/api-client` (replace hand-written types/axios calls)
