@@ -18,8 +18,11 @@ on `master` until the single cutover. See
 [MODERNIZATION_PLAN.md](MODERNIZATION_PLAN.md) → Branch Strategy.
 
 **Status refreshed 2026-12-30:** Phase 3 (frontend monorepo + app scaffolds,
-devcontainer removed) landed on `modernization`. Phase 1 and 2.0–2.1 complete;
-2.2–2.4 partially landed; Phases 4–7 not started.
+devcontainer removed, schema enum names made deterministic via
+`ENUM_NAME_OVERRIDES`) landed on `modernization`; Phase 4 started with 4.7 —
+the raceday app was vendored by source copy (see 4.7; its test/lint migration
+is pending). Phase 1 and 2.0–2.1 complete; 2.2–2.4 partially landed;
+Phases 5–7 not started.
 
 ---
 
@@ -486,6 +489,10 @@ over together; the deployed client keeps being served by `master` until then.
   script (`bin/develop.py spectacular` → `openapi-typescript`) — 2026-12-30;
   generated `src/api.gen.ts` intentionally not committed until an app first
   consumes it
+- [x] Schema enum naming made deterministic — `ENUM_NAME_OVERRIDES` in
+  `SPECTACULAR_SETTINGS` names the colliding choice sets (`RaceStatusEnum`,
+  `ContentStatusEnum`, `RaceCategoryEnum`, `MembershipCategoryEnum`); `generate`
+  now runs with 0 warnings/errors — 2026-12-30
 - [ ] Versioned alongside the API — CI contract test ensures sync (2.8)
 - [ ] Consumed by all three apps
 
@@ -506,7 +513,7 @@ over together; the deployed client keeps being served by `master` until then.
 
 ---
 
-## Phase 4: Management Frontend (React) — not started
+## Phase 4: Management Frontend (React) — started 2026-12-30 (4.7 vendoring in progress)
 
 **Stack:** React 18 + Vite + TypeScript + MUI + TanStack Query + React Hook Form
 + React Router 6 + Vitest. Matches the race-day app so `packages/ui` and
@@ -563,16 +570,32 @@ over together; the deployed client keeps being served by `master` until then.
 
 ### 4.7 `apps/raceday` — Vendor & Integrate
 
-- [ ] `git rm -r frontend/apps/raceday` first (remove the Phase 3 placeholder —
-      `git subtree add` fails if the prefix already exists in the tree), then
-      `git subtree add --prefix=frontend/apps/raceday
-      stevecassidy/cabici-raceday-react main` (preserve history — the blame is
-      the D1/D2 provenance evidence)
+- [x] Sources copied into `frontend/apps/raceday` — 2026-12-30. **DECISION:
+  plain source copy, not `git subtree add`** (decided 2026-12-30): upstream
+  `stevecassidy/cabici-raceday-react` (private; local clone used) remains the
+  production deployment and future changes are re-synced by re-copying; the
+  D1/D2 provenance evidence lives in MODEL_REVIEW.md, so in-repo blame history
+  is not required. Copied from upstream `main` @ `7fb7ab9`; Phase 3 placeholder
+  removed. `package.json` adapted for the workspace (`@cabici/raceday`, dropped
+  its own `packageManager`/`engines.pnpm` — root `packageManager` + `.nvmrc`
+  govern, `test` = `vitest run` so CI doesn't enter watch mode, `typecheck`
+  added); `PROJECT_CONTEXT.md`, `LICENSE`, `examples/` carried over. Vendored
+  code is excluded from the shared gates for now: `apps/raceday/**` in the root
+  ESLint/Prettier ignores, `frontend` in ruff/black excludes and the
+  pre-commit python hooks.
+- [x] **KNOWN ISSUE resolved:** 12 tests failed in
+  `src/__tests__/results-page.test.tsx` and `results-upload.integration.test.tsx`,
+  and `tsc` reported 11 `toBeInTheDocument` errors in the same two files.
+  Aligned `apps/raceday` onto the workspace Vitest 3.2.7 + jest-dom versions,
+  registered jest-dom in `vitest.config.ts`, and fixed test types. All 35
+  vendored tests pass in the workspace.
+- [x] Migrate vendored code onto the shared ESLint 9 / Prettier configs
+  (removed the `apps/raceday/**` ignores and `.eslintrc.cjs`)
 - [ ] Integrate `packages/api-client` (replace hand-written types/axios calls)
 - [ ] Fix **D1**: app sends `newriders`, server reads `riders`
 - [ ] Fix **D2**: download mapping uses `riderid` not display string
 - [ ] Fix **D4**: surface server `errors[]` to the race director
-- [ ] Subpath mounting: `/raceday/` (vite `base`, router `basename`, PWA scope)
+- [x] Subpath mounting: `/raceday/` (vite `base`, router `basename`, PWA scope)
 - [ ] Regression tests through the real HTTP boundary
 - [ ] Offline contract preserved: full load + `localStorage` cache + delta merge
 - [ ] Carry over `PROJECT_CONTEXT.md` from the app repo (the app's design

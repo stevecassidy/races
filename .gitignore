@@ -20,3 +20,5 @@ deploy/terraform/backend.tf
 
 .venv
 .venv-master/
+
+node_modules/
