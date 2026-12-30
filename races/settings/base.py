@@ -195,6 +195,18 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX_INSERT": "/api/v1",
+    # Deterministic component names for choice sets that share a field name
+    # across models (Race.status vs ContentBase.status, Race.category vs
+    # Membership.category). Without these, drf-spectacular resolves the
+    # collision with hash-suffixed names (StatusA36Enum, ...) that change
+    # whenever a choice set changes — which would silently rename the
+    # generated TS client's types.
+    "ENUM_NAME_OVERRIDES": {
+        "RaceStatusEnum": "races.apps.cabici.models.STATUS_CHOICES",
+        "ContentStatusEnum": "races.apps.cabici.models.ContentStatus",
+        "RaceCategoryEnum": "races.apps.cabici.models.CATEGORY_CHOICES",
+        "MembershipCategoryEnum": "races.apps.cabici.models.MEMBERSHIP_CATEGORY_CHOICES",
+    },
 }
 
 SIMPLE_JWT = {

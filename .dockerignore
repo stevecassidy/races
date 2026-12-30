@@ -2,9 +2,8 @@
 # state, secrets, or development tooling (requirements/dev.txt).
 .git
 .github
-.devcontainer
-dot.devcontainer
 .vscode
+**/node_modules
 .venv
 __pycache__
 *.pyc

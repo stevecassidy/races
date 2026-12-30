@@ -1,0 +1,70 @@
+# CI for the frontend monorepo (frontend/**).
+#
+# Path-filtered counterpart of ci.yml: the Python workflow skips on
+# frontend-only changes (paths-ignore) and this one runs only on frontend
+# changes (paths), so each push runs just the relevant gates.
+
+name: Frontend CI
+
+on:
+  push:
+    branches: ["modernization", "master"]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  # No branch filter here on purpose, mirroring ci.yml: stacked branches
+  # otherwise get no CI at all.
+  pull_request:
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  frontend:
+    name: Install, lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Must come before setup-node: node-version-file installs a fresh Node
+      # whose bin dir shadows the runner image's pnpm, which otherwise makes
+      # setup-node's `cache: pnpm` fail with "Unable to locate executable
+      # file: pnpm".
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          # Version read from the packageManager field (pnpm@12.16.1)
+          package_json_file: frontend/package.json
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          # Relative to the repository root, not defaults.run.working-directory.
+          node-version-file: frontend/.nvmrc
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build

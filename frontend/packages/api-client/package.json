@@ -1,0 +1,13 @@
+{
+  "name": "@cabici/api-client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Generated TypeScript client for the Cabici v1 API (OpenAPI schema). Scaffold only in Phase 3 — generated output is not committed until an app first consumes it (checklist 3.2).",
+  "scripts": {
+    "generate": "node scripts/generate.mjs"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.0.0"
+  }
+}

@@ -8,42 +8,30 @@
 # ---------------------------------------------------------------------------
 FROM python:3.14-alpine AS builder
 
-ARG INSTALL_DEV=false
-
 RUN apk add --no-cache build-base libffi-dev openssl-dev postgresql-dev python3-dev musl-dev
 
 RUN python -m venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
 WORKDIR /build
 
-# Runtime dependencies always; development tooling (debug toolbar, black,
-# ruff, mypy, coverage, pre-commit) only when building the dev container.
+# Runtime dependencies only; development tooling (requirements/dev.txt) is
+# installed in the local virtualenv, not in the image.
 COPY requirements/ requirements/
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements/production.txt \
-    && if [ "$INSTALL_DEV" = "true" ]; then \
-           pip install --no-cache-dir -r requirements/dev.txt; \
-       fi
+    && pip install --no-cache-dir -r requirements/production.txt
 
 # ---------------------------------------------------------------------------
-# Runtime stage: the deployed image, and the base image for the dev container
-# (.devcontainer/build-image.sh builds it with INSTALL_DEV=true and
-# APP_HOME=/workspaces/races-git).
+# Runtime stage: the deployed image.
 # ---------------------------------------------------------------------------
 FROM python:3.14-alpine AS runtime
 
 ARG APP_HOME=/usr/src/app
 ARG USERNAME=vscode
-ARG INSTALL_DEV=false
 
-# curl serves the compose healthcheck, bash is the login shell. Dev-only
-# extras (git for pre-commit, psql for the compose database) are installed
-# only when building the dev container. The user/group and app dir are
-# created up front so the COPY --chown below can reference them.
+# curl serves the compose healthcheck, bash is the login shell. The
+# user/group and app dir are created up front so the COPY --chown below can
+# reference them.
 RUN apk add --no-cache curl bash \
-    && if [ "$INSTALL_DEV" = "true" ]; then \
-           apk add --no-cache git openssh-client postgresql17-client; \
-       fi \
     && addgroup -S app \
     && adduser -D -u 1000 -G app -s /bin/bash "$USERNAME" \
     && mkdir -p "$APP_HOME" \
@@ -56,8 +44,7 @@ ENV PATH=/opt/venv/bin:$PATH \
 # The finished venv from the builder (all pip installs happen there).
 COPY --from=builder --chown=$USERNAME:app /opt/venv /opt/venv
 
-# Run as a non-root user (uid 1000) so dev-container bind mounts do not create
-# root-owned files on the host.
+# Run as a non-root user (uid 1000).
 USER $USERNAME
 WORKDIR $APP_HOME
 
