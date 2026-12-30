@@ -440,18 +440,28 @@ over together; the deployed client keeps being served by `master` until then.
   and the generated TS client is phase 3.2
 - [x] API root advertises `rider_sync`; schema test covers the 2.6 paths
 
-### 2.8 Test Suite Rebuild & Retirement of `api.py`
+### 2.8 Test Suite Rebuild & Retirement of `legacy_api.py`
 
-- [ ] Per-resource endpoint tests (CRUD, filters, pagination, permissions,
-  errors)
-- [ ] Service-layer tests (upload, bulk create, allocation, recalculation) —
-  upload/pointscore/officials suites already in place from 2.1
-- [ ] Contract test: generated TS types match served schema
-- [ ] Content API tests (public read, official write, drafts hidden)
-- [ ] Auth tests (login, refresh, logout, failure paths)
-- [ ] Achieve >80% coverage; ratchet `fail_under` (42 → 60 → 80)
-- [ ] **Delete `api.py`** and its hand-wired URL pairs in one commit, once the
-  new package covers the surface. No shim, no dual-running
+- [x] Per-resource endpoint tests (CRUD, filters, pagination, permissions,
+  errors): `test_api_contract.py`, `test_api_scoping.py`, `test_api_permissions.py`,
+  `test_api_raceday.py`
+- [x] Service-layer tests (upload, bulk create, allocation, recalculation):
+  `testservices.py`, `testpointscore.py`, `testofficials.py`, `testexports.py`
+  (in place from 2.1, upload suite ported to the typed payload in 2.6)
+- [x] Content API tests (public read, official write, drafts hidden):
+  `test_api_content.py` (2.5)
+- [x] Auth tests (login, refresh, logout, failure paths): `test_api_auth.py` (2.3)
+- [x] Coverage: measured 86% total, `api/` + `services/` 89–100%;
+  `fail_under` raised 42 → 80 in `pyproject.toml` (CI gate)
+- [x] **Deleted `legacy_api.py` + its URL pairs** (`urls.py` is now just the
+  root redirect), `rest_framework.authtoken` + `TokenAuthentication`, and the
+  `SAVE_RESULT_UPLOADS` debug dump (base + production settings).
+  `testapi.py` deleted with it; model `get_absolute_url`s repointed at the
+  `v1:` routes and `testmodels.py` updated. Legacy `racestaff` flat routes
+  retired — allocation stays in `services/officials.py` + admin until a v1
+  collection is needed
+- [ ] Contract test: generated TS types match served schema — **moved to 3.2**
+  (the client does not exist yet; same correction as 2.7)
 
 ---
 

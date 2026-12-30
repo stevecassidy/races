@@ -688,13 +688,21 @@ every contract rule covered by an HTTP-level test.
 - Per-resource endpoint tests (CRUD, filters, pagination, permissions, errors);
   service-layer tests for upload, bulk create, allocation, recalculation;
   content API tests; auth failure-path tests
-- Contract test: generated TS client types match the served schema
-- Achieve >80% coverage; raise `fail_under` in `pyproject.toml` in step
-  (42 → 60 → 80) so the gate ratchets rather than leaps
-- **Delete `races/apps/cabici/api.py`** and its hand-wired URL pairs in one
-  commit, once the new package covers the surface. No shim, no dual-running —
+- Achieve >80% coverage; `fail_under` in `pyproject.toml` raised to 80 (measured
+  86% after the legacy retirement; `api/` and `services/` are at 89–100%)
+- **Delete `races/apps/cabici/legacy_api.py`** and its hand-wired URL pairs in
+  one commit, once the new package covers the surface. No shim, no dual-running —
   nothing on this branch needs the legacy module; production keeps the `master`
-  copy until cutover. DRF token auth is deleted in the same step
+  copy until cutover. DRF token auth (`rest_framework.authtoken`,
+  `TokenAuthentication`) is deleted in the same step, as is the legacy
+  `SAVE_RESULT_UPLOADS` debug dump. The generated-TS-client contract test moves to
+  **3.2**, where the client exists (same correction as 2.7)
+- Known surface note: the legacy flat `racestaff` routes are retired with it;
+  race-staff allocation stays in `services/officials.py` + admin until the
+  management app needs a v1 collection (no placeholder promised)
+
+**Status (2026-12): landed on `feature/phase2.8-retire-legacy-api`** — 160 tests
+pass, coverage 86% with `fail_under = 80`, `legacy_api.py` and token auth gone.
 
 **Success Criteria:** all tests passing, >80% coverage enforced in CI, `api.py`
 gone.

@@ -166,7 +166,6 @@ INSTALLED_APPS = (
     "allauth.account",
     "allauth.socialaccount",
     "rest_framework",
-    "rest_framework.authtoken",
     "rest_framework_simplejwt.token_blacklist",
     "django_filters",
     "drf_spectacular",
@@ -176,7 +175,6 @@ INSTALLED_APPS = (
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
-        "rest_framework.authentication.TokenAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticatedOrReadOnly"],
@@ -204,9 +202,6 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
 }
 
-# Saving JSON result uploads for debugging
-SAVE_RESULT_UPLOADS = True
-SAVE_RESULT_UPLOADS_DIR = "result-uploads"
 
 # Logging configuration.
 #
