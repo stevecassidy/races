@@ -92,14 +92,14 @@ class ModelTests(TestCase):
         """A3: the model URLs must resolve instead of reversing a retired route"""
 
         race = self.make_race()
-        self.assertEqual("/api/races/%d/" % race.id, race.get_absolute_url())
+        self.assertEqual("/api/v1/clubs/%s/races/%d/" % (race.club.slug, race.id), race.get_absolute_url())
 
         user = User.objects.create_user("urlrider")
         rider = Rider(user=user, club=race.club)
         rider.save()
 
         # the public rider identifier is Rider.id, matching the API (C7/A3)
-        self.assertEqual("/api/riders/%d/" % rider.id, rider.get_absolute_url())
+        self.assertEqual("/api/v1/riders/%d/" % rider.id, rider.get_absolute_url())
 
     def test_admin_view_on_site_redirects(self):
         """A3: /admin/r/<content_type>/<id>/ redirects instead of raising 500"""
@@ -113,4 +113,4 @@ class ModelTests(TestCase):
         response = self.client.get("/admin/r/%d/%d/" % (content_type.pk, race.pk))
 
         self.assertEqual(302, response.status_code)
-        self.assertIn("/api/races/%d/" % race.id, response["Location"])
+        self.assertIn("/api/v1/clubs/%s/races/%d/" % (race.club.slug, race.id), response["Location"])

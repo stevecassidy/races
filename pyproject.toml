@@ -69,10 +69,11 @@ omit = [
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
-# Ratchet: the CI gate enforces this floor. Measured at 44% after the Phase 1
-# cleanup; Phase 2 (API completion) raises it towards the >80% target in
-# MODERNIZATION_PLAN.md.
-fail_under = 42
+# Ratchet: the CI gate enforces this floor. Measured at 86% after 2.8 retired
+# the legacy api.py (api/ and services/ are at 89-100%); the remaining gap is
+# ingest pipelines, management commands and template tags slated for later
+# phases. Target in MODERNIZATION_PLAN.md is >80%.
+fail_under = 80
 
 [tool.mypy]
 python_version = "3.14"
