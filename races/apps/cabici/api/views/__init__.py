@@ -19,6 +19,7 @@ from .auth import (
 from .base import ClubScopedViewSet, ReadWriteSerializerMixin, read_responses
 from .club import ClubRoleViewSet, ClubViewSet, RaceCourseViewSet
 from .content import ClubContentViewSet, ContentPageViewSet, GlobalContentPageViewSet, PostViewSet
+from .me import MeResultsView, MeView
 from .membership import UserRoleViewSet
 from .pointscore import PointScoreViewSet
 from .race import RaceViewSet
@@ -58,4 +59,6 @@ __all__ = [
     "AuthProfileView",
     "AuthPasswordResetView",
     "AuthPasswordResetConfirmView",
+    "MeView",
+    "MeResultsView",
 ]

@@ -6,6 +6,7 @@ from .auth import (
     AuthPasswordResetRequestSerializer,
     AuthProfileSerializer,
     AuthRegisterSerializer,
+    profile_payload,
 )
 from .club import ClubSerializer, ClubWriteSerializer
 from .content import ContentPageSerializer, ContentPageWriteSerializer, PostSerializer, PostWriteSerializer
@@ -13,6 +14,7 @@ from .pointscore import PointScoreSerializer, PointScoreWriteSerializer
 from .race import RaceSerializer, RaceWriteSerializer
 from .racecourse import RaceCourseSerializer, RaceCourseWriteSerializer
 from .results import (
+    MemberResultSerializer,
     RaceEntriesSerializer,
     RaceEntrySerializer,
     RaceResultSerializer,
@@ -55,6 +57,8 @@ __all__ = [
     "UserRoleWriteSerializer",
     "AuthRegisterSerializer",
     "AuthProfileSerializer",
+    "profile_payload",
+    "MemberResultSerializer",
     "AuthPasswordResetRequestSerializer",
     "AuthPasswordResetConfirmSerializer",
     "AuthLogoutSerializer",
