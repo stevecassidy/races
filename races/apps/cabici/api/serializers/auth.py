@@ -10,6 +10,23 @@ from rest_framework import serializers
 from races.apps.cabici.models import Rider
 
 
+def profile_payload(user: User) -> dict:
+    """The one profile shape shared by ``/auth/me/``, ``/auth/profile/`` and
+    ``/api/v1/me/`` — the contract requires these to converge rather than
+    drift into two profile contracts."""
+    rider = Rider.objects.select_related("club").filter(user=user).first()
+    return {
+        "id": user.id,
+        "username": user.username,
+        "email": user.email,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "rider_id": rider.id if rider else None,
+        "club_id": rider.club_id if rider else None,
+        "official": bool(rider and rider.official),
+    }
+
+
 class AuthRegisterSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
     email = serializers.EmailField()

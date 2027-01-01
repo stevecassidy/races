@@ -1,7 +1,7 @@
 """Auth views: token, logout, me, register, profile, password reset."""
 
 from django.conf import settings
-from django.contrib.auth.models import User
+from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
 from django.middleware.csrf import get_token
@@ -23,6 +23,7 @@ from races.apps.cabici.api.serializers import (
     AuthProfileSerializer,
     AuthRegisterSerializer,
 )
+from races.apps.cabici.api.serializers.auth import profile_payload
 from races.apps.cabici.models import Rider
 
 AUTH_REQUIRED_SCHEMES = ["jwtAuth", "tokenAuth", "cookieAuth"]
@@ -126,19 +127,7 @@ class AuthMeView(APIView):
         summary="Get current authenticated user", auth=AUTH_REQUIRED_SCHEMES, responses={200: {"type": "object"}}
     )
     def get(self, request):
-        rider = Rider.objects.select_related("club").filter(user=request.user).first()
-        return Response(
-            {
-                "id": request.user.id,
-                "username": request.user.username,
-                "email": request.user.email,
-                "first_name": request.user.first_name,
-                "last_name": request.user.last_name,
-                "rider_id": rider.id if rider else None,
-                "club_id": rider.club_id if rider else None,
-                "official": bool(rider and rider.official),
-            }
-        )
+        return Response(profile_payload(request.user))
 
 
 class AuthRegisterView(APIView):
@@ -169,25 +158,11 @@ class AuthRegisterView(APIView):
 class AuthProfileView(APIView):
     permission_classes = (IsAuthenticated,)
 
-    @staticmethod
-    def _profile_payload(user: User) -> dict:
-        rider = Rider.objects.select_related("club").filter(user=user).first()
-        return {
-            "id": user.id,
-            "username": user.username,
-            "email": user.email,
-            "first_name": user.first_name,
-            "last_name": user.last_name,
-            "rider_id": rider.id if rider else None,
-            "club_id": rider.club_id if rider else None,
-            "official": bool(rider and rider.official),
-        }
-
     @extend_schema(
         summary="Get authenticated profile", auth=AUTH_REQUIRED_SCHEMES, responses={200: AuthProfileSerializer}
     )
     def get(self, request):
-        return Response(self._profile_payload(request.user))
+        return Response(profile_payload(request.user))
 
     @extend_schema(
         summary="Update authenticated profile",
@@ -199,7 +174,7 @@ class AuthProfileView(APIView):
         serializer = AuthProfileSerializer(data=request.data, context={"user": request.user}, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.update(request.user, serializer.validated_data)
-        return Response(self._profile_payload(request.user))
+        return Response(profile_payload(request.user))
 
 
 class AuthPasswordResetView(APIView):

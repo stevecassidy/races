@@ -238,6 +238,10 @@ service slices.
 - [x] Design member portal endpoints (auth required) in
   [`docs/api-contract.md`](docs/api-contract.md): `GET/PATCH /me/` and
   `GET /me/results/`, converging with the existing `/auth/me/` bootstrap.
+- [x] Implement the member portal endpoints: `GET/PATCH /api/v1/me/` (shares
+  `profile_payload` with `/auth/me/` and `/auth/profile/`, so the profile
+  contracts cannot drift) and `GET /api/v1/me/results/` (paginated, scoped to
+  the authenticated member's Rider, empty list for a user without one)
 - [x] One consistent public identifier per concept (`Rider.id` everywhere),
   recorded in the contract decisions
 - [x] Explicit read/write serializer shapes for all resources currently exposed
