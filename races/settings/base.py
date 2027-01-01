@@ -295,6 +295,18 @@ ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 # long sessions by default
 ACCOUNT_SESSION_REMEMBER = True
 
+# allauth links (password reset, email confirmation) point into the
+# apps/manage SPA, not at the /accounts/ template views
+ACCOUNT_ADAPTER = "races.apps.cabici.adapters.AccountAdapter"
+
+# Base URL of the frontend used when building links into the SPA from emails.
+# Empty means same-origin: links are built from the request's host.
+FRONTEND_BASE_URL = os.environ.get("FRONTEND_BASE_URL", "")
+# SPA routes that handle the auth links (apps/manage owns these paths)
+FRONTEND_PASSWORD_RESET_PATH = "/reset-password/{uid}/{token}/"
+FRONTEND_PASSWORD_RESET_KEY_PATH = "/reset-password/{key}/"
+FRONTEND_EMAIL_CONFIRM_PATH = "/confirm-email/{key}/"
+
 
 def ACCOUNT_USER_DISPLAY(user):
     """Display users as email address"""

@@ -1,7 +1,6 @@
 """Auth views: token, logout, me, register, profile, password reset."""
 
 from django.conf import settings
-from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
@@ -16,6 +15,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from races.apps.cabici.api.forms import SpaPasswordResetForm
 from races.apps.cabici.api.serializers import (
     AuthLogoutSerializer,
     AuthPasswordResetConfirmSerializer,
@@ -215,7 +215,10 @@ class AuthPasswordResetView(APIView):
         serializer = AuthPasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"]
-        form = PasswordResetForm({"email": email})
+        # Uniform neutral 200 whether or not the email exists — a distinct
+        # error would let an attacker probe which addresses have accounts.
+        # `get_users()` yields nothing for an unknown email, so no mail is sent.
+        form = SpaPasswordResetForm({"email": email})
         if form.is_valid():
             form.save(request=request, use_https=request.is_secure())
         return Response({"detail": "If this email exists, a reset email has been sent."})
