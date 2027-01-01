@@ -49,6 +49,39 @@ class RaceResultWriteSerializer(serializers.ModelSerializer):
         fields = ["race", "rider", "grade", "usual_grade", "number", "place", "dnf"]
 
 
+class MemberResultSerializer(serializers.ModelSerializer):
+    """One of the authenticated member's own results, with race context (2.2)."""
+
+    race_id = serializers.IntegerField(source="race.pk", read_only=True)
+    race_title = serializers.CharField(source="race.title", read_only=True)
+    race_date = serializers.DateField(source="race.date", read_only=True)
+    club_slug = serializers.SerializerMethodField()
+    grade_change = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RaceResult
+        fields = [
+            "id",
+            "race_id",
+            "race_title",
+            "race_date",
+            "club_slug",
+            "grade",
+            "usual_grade",
+            "number",
+            "place",
+            "dnf",
+            "grade_change",
+        ]
+        read_only_fields = fields
+
+    def get_club_slug(self, obj) -> str:
+        return obj.race.club.slug if obj.race.club else ""
+
+    def get_grade_change(self, obj) -> bool:
+        return bool(obj.usual_grade) and obj.grade != obj.usual_grade
+
+
 class MembershipVerificationSerializer(serializers.Serializer):
     """A membership verified at the track: the client chooses the category (A8)."""
 

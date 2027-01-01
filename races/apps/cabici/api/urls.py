@@ -23,6 +23,8 @@ from races.apps.cabici.api.views import (
     ClubViewSet,
     ContentPageViewSet,
     GlobalContentPageViewSet,
+    MeResultsView,
+    MeView,
     PointScoreViewSet,
     PostViewSet,
     RaceCourseViewSet,
@@ -48,6 +50,9 @@ urlpatterns = [
     path("auth/profile/", AuthProfileView.as_view(), name="auth-profile"),
     path("auth/password-reset/", AuthPasswordResetView.as_view(), name="auth-password-reset"),
     path("auth/password-reset/confirm/", AuthPasswordResetConfirmView.as_view(), name="auth-password-reset-confirm"),
+    # member portal (contract 2.2): user-scoped, not club-prefixed
+    path("me/", MeView.as_view(), name="me"),
+    path("me/results/", MeResultsView.as_view(), name="me-results"),
     # global directory and catalogues
     path("clubs/", ClubViewSet.as_view({"get": "list", "post": "create"}), name="club-list"),
     path(
