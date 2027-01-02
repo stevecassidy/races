@@ -2,8 +2,10 @@
 
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
-from django.utils.encoding import force_bytes
-from django.utils.http import urlsafe_base64_encode
+from django.core import mail
+from django.test import override_settings
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework.test import APIClient, APITestCase
 
 from races.apps.cabici.models import Club, Rider
@@ -151,13 +153,54 @@ class V1AuthTests(APITestCase):
         self.assertIsNone(payload["club_id"])
         self.assertFalse(payload["official"])
 
-    def test_password_reset_request_returns_success_for_unknown_email(self):
+    def test_password_reset_request_unknown_email_returns_neutral_200(self):
+        # Enumeration-safe: identical 200 and message for known and unknown
+        # emails; no mail is sent for an unknown address.
         response = self.client.post(
             "/api/v1/auth/password-reset/",
             {"email": "missing@example.com"},
             format="json",
         )
         self.assertEqual(200, response.status_code)
+        self.assertEqual("If this email exists, a reset email has been sent.", response.json()["detail"])
+        self.assertEqual(0, len(mail.outbox))
+
+    def test_password_reset_request_known_email_returns_same_neutral_200(self):
+        response = self.client.post(
+            "/api/v1/auth/password-reset/",
+            {"email": "auth-user@example.com"},
+            format="json",
+        )
+        self.assertEqual(200, response.status_code)
+        self.assertEqual("If this email exists, a reset email has been sent.", response.json()["detail"])
+        self.assertEqual(1, len(mail.outbox))
+
+    def test_password_reset_request_sends_email_with_spa_link(self):
+        response = self.client.post(
+            "/api/v1/auth/password-reset/",
+            {"email": "auth-user@example.com"},
+            format="json",
+        )
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(1, len(mail.outbox))
+        body = mail.outbox[0].body
+        self.assertIn("/reset-password/", body)
+        # the link in the email carries a uid/token pair that actually validates
+        marker = "/reset-password/"
+        tail = body.split(marker, 1)[1]
+        uid, token = tail.split("/", 2)[:2]
+        user = User.objects.get(pk=force_str(urlsafe_base64_decode(uid)))
+        self.assertTrue(default_token_generator.check_token(user, token))
+
+    @override_settings(FRONTEND_BASE_URL="https://manage.example.com")
+    def test_password_reset_email_uses_frontend_base_url(self):
+        self.client.post(
+            "/api/v1/auth/password-reset/",
+            {"email": "auth-user@example.com"},
+            format="json",
+        )
+        self.assertEqual(1, len(mail.outbox))
+        self.assertIn("https://manage.example.com/reset-password/", mail.outbox[0].body)
 
     def test_password_reset_confirm_rejects_invalid_token(self):
         uid = urlsafe_base64_encode(force_bytes(self.user.pk))
@@ -213,3 +256,44 @@ class V1AuthTests(APITestCase):
             HTTP_X_CSRFTOKEN=csrf_token,
         )
         self.assertEqual(400, refresh_response.status_code)
+
+
+class AllauthSpaLinkTests(APITestCase):
+    """allauth emails must link into the apps/manage SPA routes, not /accounts/."""
+
+    @override_settings(FRONTEND_BASE_URL="https://manage.example.com")
+    def test_reset_password_from_key_url_points_into_spa(self):
+        from allauth.account.adapter import get_adapter
+
+        adapter = get_adapter()
+        self.assertEqual(
+            "https://manage.example.com/reset-password/somekey/",
+            adapter.get_reset_password_from_key_url("somekey"),
+        )
+
+    @override_settings(FRONTEND_BASE_URL="https://manage.example.com")
+    def test_email_confirmation_url_points_into_spa(self):
+        from types import SimpleNamespace
+
+        from allauth.account.adapter import get_adapter
+
+        adapter = get_adapter()
+        confirmation = SimpleNamespace(key="confirmkey")
+        self.assertEqual(
+            "https://manage.example.com/confirm-email/confirmkey/",
+            adapter.get_email_confirmation_url(None, confirmation),
+        )
+
+    def test_same_origin_fallback_uses_request_host(self):
+        from allauth.account.adapter import get_adapter
+        from allauth.core.context import request_context
+        from allauth.utils import build_absolute_uri
+
+        request = self.client.get("/api/v1/").wsgi_request
+        expected_base = build_absolute_uri(request, "/").rstrip("/")
+        with request_context(request):
+            adapter = get_adapter()
+            self.assertEqual(
+                f"{expected_base}/reset-password/abc/",
+                adapter.get_reset_password_from_key_url("abc"),
+            )

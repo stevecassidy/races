@@ -539,7 +539,8 @@ Decisions:
 
 **Status:** JWT foundation, register/reset/profile endpoints, logout + refresh
 hardening, cookie storage and the CORS deletion have all landed; the v1 `/me/`
-handles no-Rider users without 500. Unknown-email→401, the allauth SPA links and
+handles no-Rider users without 500. Unknown email gets a neutral 200 (a 401
+would allow account enumeration — owner review decision, PR #48), the allauth SPA links and
 the Astro flow remain — see [checklist 2.3](MODERNIZATION_CHECKLIST.md).
 
 **Success Criteria:** every auth endpoint tested, including the failure paths

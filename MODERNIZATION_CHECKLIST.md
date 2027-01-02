@@ -291,11 +291,17 @@ service slices.
   club (`ClubOfficialPermission`), global/unowned resources allow any club
   official (PR #32)
 - [ ] Fix carried-over defects:
-  - Unknown email → 401 (not 500)
+  - [x] Password reset no longer 500s on a known email, and unknown emails get
+    a uniform neutral 200 — not 401, which would let an attacker probe which
+    addresses have accounts (owner review decision on PR #48, superseding the
+    earlier 401 note). The reset email links into the SPA
+    (`SpaPasswordResetForm`; the stock form's template reversed the unrouted
+    `password_reset_confirm` view)
   - User without a Rider must not 500 on `user.rider.club` (partially done:
     `/api/v1/auth/me/` now returns nullable rider fields instead of 500)
-- [ ] allauth links resolve into `apps/manage` SPA routes (password reset, email
-  confirmation)
+- [x] allauth links resolve into `apps/manage` SPA routes (password reset, email
+  confirmation) — `ACCOUNT_ADAPTER = races.apps.cabici.adapters.AccountAdapter`
+  plus `FRONTEND_BASE_URL` / `FRONTEND_*_PATH` settings
 
 ### 2.4 Core CRUD Implementation
 
