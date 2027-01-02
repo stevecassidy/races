@@ -91,8 +91,14 @@ interface DialogState {
 const ResultsPage: React.FC = () => {
   const navigate = useNavigate()
   const { selectedRace } = useRace()
-  const { entries, updateEntryPlace, isUploadCurrent, hasUploadedRace } =
-    useEntry()
+  const {
+    entries,
+    updateEntryPlace,
+    isUploadCurrent,
+    hasUploadedRace,
+    uploadErrors,
+    error: entryError,
+  } = useEntry()
 
   const [selectedGradeTab, setSelectedGradeTab] = useState(0)
   const [dialog, setDialog] = useState<DialogState>({
@@ -331,6 +337,23 @@ const ResultsPage: React.FC = () => {
           />
         )}
       </Box>
+      {entryError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {entryError}
+        </Alert>
+      )}
+      {uploadErrors.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Last upload returned {uploadErrors.length} warning(s):
+          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+            {uploadErrors.map((e, i) => (
+              <li key={i}>
+                {e.code} ({e.ref}): {e.message}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
 
       <Paper sx={{ p: 3 }}>
         <Tabs

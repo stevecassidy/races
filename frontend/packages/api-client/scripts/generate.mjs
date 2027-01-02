@@ -22,6 +22,10 @@ execFileSync(
   [
     path.join(repoRoot, 'bin', 'develop.py'),
     'spectacular',
+    // Same urlconf the schema view serves with, so the emitted paths carry
+    // the /api/v1 prefix exactly once (SCHEMA_PATH_PREFIX_INSERT adds it).
+    '--urlconf',
+    'races.apps.cabici.api.urls',
     '--file',
     schemaPath,
   ],

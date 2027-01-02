@@ -12,7 +12,7 @@ import {
 } from '../context/EntryContext'
 import { useEntry } from '../hooks/useContexts'
 import { EntryService } from '../services/EntryService'
-import { Entry, Race, Rider } from '../types/models'
+import { Race, Rider } from '../types/models'
 
 const mockUseRace = vi.fn()
 const mockUseRider = vi.fn()
@@ -31,7 +31,6 @@ vi.mock('../hooks/useContexts', async () => {
 
 const race: Race = {
   id: 1,
-  url: '/api/races/1/',
   club: { name: 'Waratah Masters CC', id: 62, slug: 'WaratahMastersCC' },
   location: { id: 1, name: 'Track', shortname: 'TRK', location: '0,0' },
   title: 'Club Criterium',
@@ -41,10 +40,9 @@ const race: Race = {
   website: '',
   status: 'p',
   description: '',
-  officials: {},
-  discipline: { key: 'CRIT', display: 'Criterium' },
-  category: { key: 'OPEN', display: 'Open' },
-  licencereq: { key: 'RACE', display: 'Race Licence' },
+  discipline: { key: 'r', display: 'Road' },
+  category: { key: '3', display: 'Category 3 Club/Inter-Club' },
+  licencereq: { key: 'em.mw', display: 'Elite or Masters Men & Women' },
   grading: 'A,B',
 }
 
@@ -56,7 +54,7 @@ const riderA1: Rider = {
   clubslug: 'WaratahMastersCC',
   licenceno: 'LIC101',
   classification: 'A',
-  member_category: 'race',
+  member_category: 'Race',
   member_date: '2026-12-31',
   grades: { WaratahMastersCC: 'A' },
 }
@@ -69,7 +67,7 @@ const riderA2: Rider = {
   clubslug: 'WaratahMastersCC',
   licenceno: 'LIC102',
   classification: 'A',
-  member_category: 'race',
+  member_category: 'Race',
   member_date: '2026-12-31',
   grades: { WaratahMastersCC: 'A' },
 }
@@ -139,7 +137,14 @@ describe('Results upload integration', () => {
   it('uploads entries/results from sidebar and shows uploaded chip on results page', async () => {
     const uploadSpy = vi
       .spyOn(EntryService, 'uploadEntries')
-      .mockResolvedValue(null)
+      .mockResolvedValue({
+        ridermap: {},
+        created: 0,
+        deleted: 0,
+        results_count: 2,
+        results_uploaded_at: '2026-08-29T10:05:00Z',
+        errors: [],
+      })
 
     render(<IntegrationHarness />)
 
@@ -149,44 +154,55 @@ describe('Results upload integration', () => {
       expect(uploadSpy).toHaveBeenCalledTimes(1)
     })
 
+    // the race comes from the URL, never the payload (v1 contract)
     expect(uploadSpy).toHaveBeenCalledWith(
+      'WaratahMastersCC',
+      1,
       expect.objectContaining({
-        race: 1,
         entries: expect.arrayContaining([
           expect.objectContaining({
-            rider: 101,
-            number: '11',
+            rider: '101',
+            number: 11,
             grade: 'A',
             place: 1,
           }),
           expect.objectContaining({
-            rider: 102,
-            number: '22',
+            rider: '102',
+            number: 22,
             grade: 'A',
-            place: 0,
+            place: null,
           }),
         ]),
       })
     )
+    const payload = uploadSpy.mock.calls[0][2]
+    expect(payload).not.toHaveProperty('race')
+    expect(payload).not.toHaveProperty('riders')
 
     expect(await screen.findByText('Results uploaded')).toBeInTheDocument()
   })
 
-  it('maps downloaded API results using riderid', () => {
-    const downloadedEntries: Entry[] = [
-      {
-        rider: 'Alice Able',
-        riderid: 101,
-        rider_name: 'Alice Able',
-        club: 'Waratah Masters CC',
-        grade: 'A',
-        number: '11',
-        place: 1,
-        dnf: false,
-      },
-    ]
+  it('maps downloaded entries by rider_id, never a display string (D2)', () => {
+    const download = {
+      race_id: 1,
+      results_count: 1,
+      results_uploaded_at: '2026-08-29T09:30:00Z',
+      entries: [
+        {
+          rider_id: 101,
+          rider_name: 'Alice Able',
+          club_slug: 'WaratahMastersCC',
+          grade: 'A',
+          usual_grade: 'A',
+          grade_change: false,
+          number: 11,
+          place: 1,
+          dnf: false,
+        },
+      ],
+    }
 
-    expect(mapDownloadedEntries(downloadedEntries, [riderA1])).toEqual([
+    expect(mapDownloadedEntries(download, [riderA1])).toEqual([
       {
         rider: riderA1,
         number: '11',
@@ -197,7 +213,7 @@ describe('Results upload integration', () => {
     ])
   })
 
-  it('builds the API payload with new and updated riders under riders', () => {
+  it('builds the upload body with newriders/updatedriders keys natively (D1)', () => {
     const newRider: Rider = {
       id: 'ID1234567',
       first_name: 'New',
@@ -206,8 +222,9 @@ describe('Results upload integration', () => {
       clubslug: 'WaratahMastersCC',
       licenceno: 'LICNEW',
       classification: 'unknown',
-      member_category: 'race',
+      member_category: 'Race',
       member_date: '2026-12-31',
+      verifiedMemberDate: '2026-12-31',
       grades: { WaratahMastersCC: 'A' },
     }
 
@@ -218,7 +235,6 @@ describe('Results upload integration', () => {
     }
 
     const payload = buildUploadPayload(
-      1,
       [
         {
           rider: updatedRider,
@@ -227,21 +243,62 @@ describe('Results upload integration', () => {
           gradeChange: false,
           place: 1,
         },
+        {
+          rider: newRider,
+          number: '12',
+          grade: 'A',
+          gradeChange: false,
+        },
       ],
-      [newRider]
+      [newRider],
+      [updatedRider],
+      'WaratahMastersCC'
     )
 
-    expect(payload.riders).toEqual(
-      expect.arrayContaining([newRider, updatedRider])
+    // D1: the v1 keys are newriders/updatedriders, not a single `riders` list
+    expect(payload).not.toHaveProperty('riders')
+    expect(payload.newriders).toEqual([
+      expect.objectContaining({
+        temp_id: 'ID1234567',
+        first_name: 'New',
+        licenceno: 'LICNEW',
+        club_slug: 'WaratahMastersCC',
+        grade: 'A',
+        membership: {
+          category: 'Race',
+          date: '2026-12-31',
+          club_slug: 'WaratahMastersCC',
+        },
+      }),
+    ])
+    expect(payload.updatedriders).toEqual([
+      expect.objectContaining({
+        id: 101,
+        membership: {
+          category: 'Race',
+          date: '2026-12-31',
+          club_slug: 'WaratahMastersCC',
+        },
+      }),
+    ])
+    // entries reference the temp_id for new riders
+    expect(payload.entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ rider: '101' }),
+        expect.objectContaining({ rider: 'ID1234567' }),
+      ])
     )
-    expect(
-      payload.riders.find((rider) => rider.id === riderA1.id)?.member_date
-    ).toBe('2026-12-31')
-    expect(payload).not.toHaveProperty('newriders')
   })
 
   it('shows changed-since-upload warning after editing a result post-upload', async () => {
-    vi.spyOn(EntryService, 'uploadEntries').mockResolvedValue(null)
+    vi.spyOn(EntryService, 'uploadEntries').mockResolvedValue({
+      ridermap: {},
+      created: 0,
+      deleted: 0,
+      results_count: 2,
+      results_uploaded_at: '2026-08-29T10:05:00Z',
+      errors: [],
+    })
 
     render(<IntegrationHarness />)
 

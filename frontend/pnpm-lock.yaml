@@ -233,6 +233,9 @@ importers:
 
   apps/raceday:
     dependencies:
+      '@cabici/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@emotion/react':
         specifier: ^11.11.0
         version: 11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@10.2.2)
@@ -340,6 +343,9 @@ importers:
       openapi-typescript:
         specifier: ^7.0.0
         version: 7.13.0(typescript@5.9.3)
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
 
 packages:
 
@@ -3852,6 +3858,7 @@ packages:
 
   openapi-typescript@7.13.0:
     resolution: {integrity: sha512-EFP392gcqXS7ntPvbhBzbF8TyBA+baIYEm791Hy5YkjDYKTnk/Tn5OQeKm5BIZvJihpp8Zzr4hzx0Irde1LNGQ==}
+    deprecated: openapi-typescript is in maintenance mode, and will not be getting any new updates or security fixes. please move to an alternative package.
     hasBin: true
     peerDependencies:
       typescript: ^5.x

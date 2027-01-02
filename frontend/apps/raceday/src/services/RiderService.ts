@@ -1,13 +1,24 @@
 /**
- * Rider Service - handles rider data fetching and caching
+ * Rider Service - the race-day rider cache, fed by the v1 sync feed
+ * (GET /api/v1/riders/sync/). Full load replaces the cache; a delta
+ * (?updated_after=<server_time watermark>) merges changed riders and
+ * applies tombstones for deleted/merged riders.
  */
 
-import { Rider, PaginatedResponse } from '../types/models'
-import { getApiClient } from '../utils/api'
+import {
+  ApiRiderSync,
+  ApiRiderSyncPage,
+  ApiRiderTombstone,
+  Rider,
+  RiderIdMapping,
+} from '../types/models'
+import { AxiosResponse } from 'axios'
+import { getApiClient, stripOrigin } from '../utils/api'
 
 export interface RiderCache {
   riders: Rider[]
-  lastSyncTime: number | null
+  /** ISO 8601 server_time watermark from the last sync page. */
+  lastSyncTime: string | null
   lastFullSync: string | null
 }
 
@@ -18,11 +29,34 @@ export type RiderProgressCallback = (
 
 const CACHE_KEY = 'riderCache'
 
+/** Map a v1 sync-feed rider onto the app shape. */
+export function toAppRider(apiRider: ApiRiderSync): Rider {
+  const grades: { [clubslug: string]: string } = {}
+  for (const [clubSlug, grade] of Object.entries(apiRider.grades ?? {})) {
+    grades[clubSlug] = String(grade)
+  }
+  return {
+    id: apiRider.id,
+    first_name: apiRider.first_name,
+    last_name: apiRider.last_name,
+    club: apiRider.club_slug,
+    clubslug: apiRider.club_slug,
+    licenceno: apiRider.licenceno,
+    classification: '',
+    member_category: apiRider.membership?.category,
+    member_date: apiRider.membership?.date ?? undefined,
+    grades,
+    gender: apiRider.gender,
+    year_of_birth: apiRider.year_of_birth ?? undefined,
+    updated: apiRider.updated,
+  }
+}
+
 export class RiderService {
   private static getCache(): RiderCache {
     const cached = window.localStorage.getItem(CACHE_KEY)
     return cached
-      ? JSON.parse(cached)
+      ? (JSON.parse(cached) as RiderCache)
       : { riders: [], lastSyncTime: null, lastFullSync: null }
   }
 
@@ -30,10 +64,7 @@ export class RiderService {
     window.localStorage.setItem(CACHE_KEY, JSON.stringify(cache))
   }
 
-  static remapRiderIds(
-    ridersToAdd: Rider[],
-    mapping: Record<string, number | string>
-  ): Rider[] {
+  static remapRiderIds(ridersToAdd: Rider[], mapping: RiderIdMapping): Rider[] {
     const cache = this.getCache()
     const riderMap = new Map(
       cache.riders.map((rider) => [String(rider.id), rider])
@@ -52,45 +83,52 @@ export class RiderService {
     return riders
   }
 
+  /** Fetch every page of the sync feed, calling progress as pages arrive. */
+  private static async fetchAllPages(
+    firstUrl: string,
+    progress?: RiderProgressCallback
+  ): Promise<{
+    riders: Rider[]
+    deleted: ApiRiderTombstone[]
+    serverTime: string
+  }> {
+    const api = getApiClient()
+    const riders: Rider[] = []
+    const deleted: ApiRiderTombstone[] = []
+    let serverTime = ''
+    let url: string | null = firstUrl
+
+    while (url) {
+      const response: AxiosResponse<ApiRiderSyncPage> = await api.get(url)
+      const page = response.data
+      serverTime = page.server_time
+      riders.push(...page.results.map(toAppRider))
+      // tombstones arrive on the first page of a delta
+      deleted.push(...(page.deleted ?? []))
+      progress?.(riders.length)
+      url = page.next ? stripOrigin(page.next) : null
+    }
+
+    return { riders, deleted, serverTime }
+  }
+
   /**
-   * Load all riders with pagination, recursively fetching all pages
+   * Full load: replaces the cache. `forceRefresh` clears the cache first.
    */
   static async loadAllRiders(
     progress?: RiderProgressCallback
   ): Promise<Rider[]> {
-    const allRiders: Rider[] = []
-    let nextUrl = '/api/riders/'
-    let totalCount: number | undefined
-
     try {
-      const api = getApiClient()
-
-      while (nextUrl) {
-        const response = await api.get<PaginatedResponse<Rider>>(nextUrl)
-        const data = response.data
-
-        if (typeof totalCount === 'undefined') {
-          totalCount = data.count
-        }
-
-        allRiders.push(...data.results)
-        progress?.(allRiders.length, totalCount)
-
-        // If next is a full URL, use it directly; otherwise it's null
-        nextUrl = data.next
-          ? data.next.replace(api.defaults.baseURL || '', '')
-          : ''
-      }
-
-      // Save to cache
-      const cache: RiderCache = {
-        riders: allRiders,
-        lastSyncTime: this.getCurrentUnixTimestamp(),
+      const { riders, serverTime } = await this.fetchAllPages(
+        '/api/v1/riders/sync/?page_size=1000',
+        progress
+      )
+      this.saveCache({
+        riders,
+        lastSyncTime: serverTime,
         lastFullSync: new Date().toISOString(),
-      }
-      this.saveCache(cache)
-
-      return allRiders
+      })
+      return riders
     } catch (error) {
       console.error('Failed to load riders:', error)
       throw error
@@ -98,63 +136,60 @@ export class RiderService {
   }
 
   /**
-   * Load only riders that have changed since lastSyncTime
+   * Delta sync since the stored watermark, or a full load when there is no
+   * cache/watermark. A 410 (watermark past tombstone retention) forces a
+   * full load.
    */
   static async loadChangedRiders(
-    since?: number | null,
+    since?: string | null,
     progress?: RiderProgressCallback
   ): Promise<Rider[]> {
     const cache = this.getCache()
 
-    // If no sync time or cache is empty, do a full load
     if (!since || cache.riders.length === 0) {
       return this.loadAllRiders(progress)
     }
 
-    const allChangedRiders: Rider[] = []
-    let nextUrl = `/api/riders/?changed=${encodeURIComponent(String(since))}`
-    let totalCount: number | undefined
-
     try {
-      const api = getApiClient()
+      const {
+        riders: changed,
+        deleted,
+        serverTime,
+      } = await this.fetchAllPages(
+        `/api/v1/riders/sync/?page_size=1000&updated_after=${encodeURIComponent(since)}`,
+        progress
+      )
 
-      while (nextUrl) {
-        const response = await api.get<PaginatedResponse<Rider>>(nextUrl)
-        const data = response.data
+      const riderMap = new Map(cache.riders.map((r) => [String(r.id), r]))
 
-        if (typeof totalCount === 'undefined') {
-          totalCount = data.count
-        }
-
-        allChangedRiders.push(...data.results)
-        progress?.(allChangedRiders.length, totalCount)
-
-        nextUrl = data.next
-          ? data.next.replace(api.defaults.baseURL || '', '')
-          : ''
+      // tombstones: drop deleted riders from the cache. `replaced_by` marks a
+      // merge — local entry references to the old id are remapped on the next
+      // download/upload round trip (the upload's ridermap/errors cover it).
+      for (const tomb of deleted) {
+        riderMap.delete(String(tomb.id))
       }
 
-      // Merge with cached riders
-      const cachedRiderMap = new Map(cache.riders.map((r) => [r.id, r]))
+      for (const rider of changed) {
+        riderMap.set(String(rider.id), rider)
+      }
 
-      // Update or add changed riders
-      allChangedRiders.forEach((rider) => {
-        cachedRiderMap.set(rider.id, rider)
-      })
-
-      const mergedRiders = Array.from(cachedRiderMap.values())
-
-      // Update cache
-      const updatedCache: RiderCache = {
-        riders: mergedRiders,
-        lastSyncTime: this.getCurrentUnixTimestamp(),
+      const merged = Array.from(riderMap.values())
+      this.saveCache({
+        riders: merged,
+        lastSyncTime: serverTime,
         lastFullSync: cache.lastFullSync,
-      }
-      this.saveCache(updatedCache)
-
-      progress?.(mergedRiders.length, mergedRiders.length)
-      return mergedRiders
+      })
+      progress?.(merged.length, merged.length)
+      return merged
     } catch (error) {
+      // 410: watermark older than tombstone retention — do a full load
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        (error as { response?: { status?: number } }).response?.status === 410
+      ) {
+        return this.loadAllRiders(progress)
+      }
       console.error('Failed to load changed riders:', error)
       throw error
     }
@@ -164,16 +199,14 @@ export class RiderService {
    * Get riders from cache (no API call)
    */
   static getFromCache(): Rider[] {
-    const cache = this.getCache()
-    return cache.riders
+    return this.getCache().riders
   }
 
   /**
-   * Get the last sync time
+   * Get the last sync watermark (ISO 8601), for delta syncs
    */
-  static getLastSyncTime(): number | null {
-    const cache = this.getCache()
-    return cache.lastSyncTime
+  static getLastSyncTime(): string | null {
+    return this.getCache().lastSyncTime
   }
 
   /**
@@ -181,13 +214,6 @@ export class RiderService {
    */
   static clearCache(): void {
     window.localStorage.removeItem(CACHE_KEY)
-  }
-
-  /**
-   * Find the most recent timestamp from riders
-   */
-  private static getCurrentUnixTimestamp(): number {
-    return Math.floor(Date.now() / 1000)
   }
 
   /**

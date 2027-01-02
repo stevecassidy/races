@@ -46,5 +46,13 @@ export default defineConfig({
   server: {
     port: 5173,
     open: true,
+    // Keep dev same-origin: proxy the API to the Django dev server so the
+    // httpOnly refresh-cookie flow works exactly as in production.
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
+    },
   },
 })

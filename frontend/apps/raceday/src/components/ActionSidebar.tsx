@@ -47,6 +47,8 @@ const ActionSidebar: React.FC = () => {
     downloadEntries,
     uploadEntries,
     loading: entryLoading,
+    error: entryError,
+    uploadErrors,
   } = useEntry()
   const { selectedRace } = useRace()
 
@@ -81,7 +83,7 @@ const ActionSidebar: React.FC = () => {
     }
 
     try {
-      await downloadEntries(selectedRace.id, riders)
+      await downloadEntries(selectedRace.id, selectedRace.club.slug, riders)
     } catch {
       // Error handled by context
     }
@@ -93,7 +95,7 @@ const ActionSidebar: React.FC = () => {
     }
 
     try {
-      await uploadEntries(selectedRace.id)
+      await uploadEntries(selectedRace.id, selectedRace.club.slug)
     } catch {
       // Error handled by context
     }
@@ -334,6 +336,25 @@ const ActionSidebar: React.FC = () => {
         {open && error && (
           <Box sx={{ p: 2 }}>
             <Alert severity="error">{error}</Alert>
+          </Box>
+        )}
+        {open && entryError && (
+          <Box sx={{ p: 2 }}>
+            <Alert severity="error">{entryError}</Alert>
+          </Box>
+        )}
+        {open && uploadErrors.length > 0 && (
+          <Box sx={{ p: 2 }}>
+            <Alert severity="warning">
+              Upload completed with {uploadErrors.length} warning(s):
+              <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+                {uploadErrors.map((e, i) => (
+                  <li key={i}>
+                    {e.code} ({e.ref}): {e.message}
+                  </li>
+                ))}
+              </ul>
+            </Alert>
           </Box>
         )}
       </Drawer>
