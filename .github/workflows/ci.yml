@@ -64,3 +64,44 @@ jobs:
       # signatures it can infer. Depth increases in Phase 2.
       - name: Mypy
         run: mypy races
+
+  api-client-sync:
+    # The generated TS client (frontend/packages/api-client/src/api.gen.ts)
+    # is committed; this fails if a backend change alters the schema without
+    # regenerating it (checklist 3.2).
+    name: Generated API client in sync with schema
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: requirements/*.txt
+
+      - name: Install Python dependencies
+        run: pip install -r requirements/dev.txt
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: frontend
+
+      - name: Regenerate the client and require no diff
+        run: |
+          pnpm --filter @cabici/api-client generate
+          git diff --exit-code -- frontend/packages/api-client/src/api.gen.ts
