@@ -1,5 +1,6 @@
 /**
- * Service tests - RaceService, RiderService, ClubService
+ * Service tests - ClubService, RaceService, RiderService, EntryService against
+ * the v1 API shapes (generated client types).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,12 +8,14 @@ import { RaceService } from '../../services/RaceService'
 import { ClubService } from '../../services/ClubService'
 import { RiderService } from '../../services/RiderService'
 import { EntryService } from '../../services/EntryService'
-import { UploadPayload } from '../../types/models'
-import racesFixture from '../fixtures/races.json'
-import clubsFixture from '../fixtures/clubs.json'
-import ridersPage1 from '../fixtures/riders-page-1.json'
-import ridersPage2 from '../fixtures/riders-page-2.json'
-import ridersChanged from '../fixtures/riders-changed.json'
+import {
+  ApiClub,
+  ApiRace,
+  ApiRaceCourse,
+  ApiRiderSyncPage,
+  ApiResultUploadResponse,
+  Paginated,
+} from '../../types/models'
 
 let mockGet = vi.fn()
 let mockPost = vi.fn()
@@ -23,71 +26,174 @@ vi.mock('../../utils/api', () => ({
     get: mockGet,
     post: mockPost,
   }),
+  // keep the real stripOrigin: the sync feed returns absolute next links
+  stripOrigin: (url: string) => {
+    if (!/^https?:\/\//i.test(url)) return url
+    const parsed = new URL(url)
+    return parsed.pathname + parsed.search
+  },
 }))
 
-describe('EntryService', () => {
+const clubsPage = {
+  count: 2,
+  next: null,
+  previous: null,
+  results: [
+    {
+      id: 62,
+      name: 'Waratah Masters CC',
+      slug: 'WaratahMastersCC',
+      website: 'https://w.org/',
+      contact: '',
+      manage_races: true,
+      manage_members: true,
+      manage_results: true,
+    },
+    {
+      id: 63,
+      name: 'ADF Cycling',
+      slug: 'ADFCycling',
+      website: 'https://a.org/',
+      contact: '',
+      manage_races: false,
+      manage_members: false,
+      manage_results: false,
+    },
+  ],
+} as unknown as Paginated<ApiClub>
+
+const courses: ApiRaceCourse[] = [
+  {
+    id: 4,
+    name: 'Lansdowne Park',
+    shortname: 'Lansdowne',
+    location: '-33.89,150.97',
+  } as ApiRaceCourse,
+]
+
+const apiRace: ApiRace = {
+  id: 3637,
+  title: 'Graded Crit',
+  date: '2026-08-29',
+  signontime: '06:30:00',
+  starttime: '07:00:00',
+  status: 'p',
+  club_id: 62,
+  location_id: 4,
+  category: '3',
+  discipline: 'r',
+  licencereq: 'em.mw',
+  grading: ['A', 'B'],
+  description: '',
+} as unknown as ApiRace
+
+const racesPage: Paginated<ApiRace> = {
+  count: 1,
+  next: null,
+  previous: null,
+  results: [apiRace],
+}
+
+const syncPage: ApiRiderSyncPage = {
+  server_time: '2026-08-29T10:00:00Z',
+  next: null,
+  results: [
+    {
+      id: 17425,
+      first_name: 'Joseph',
+      last_name: 'Cruz',
+      club_slug: 'WaratahMastersCC',
+      licenceno: '507055',
+      gender: 'M',
+      year_of_birth: 1990,
+      grades: { WaratahMastersCC: 'E' },
+      membership: {
+        club_slug: 'WaratahMastersCC',
+        category: 'Race',
+        date: '2026-12-31',
+        allows_racing: true,
+        source: 'raceday',
+        last_validated: null,
+      },
+      updated: '2026-08-29T09:00:00Z',
+    },
+  ],
+  deleted: [],
+}
+
+describe('EntryService (v1 race-day contract)', () => {
   beforeEach(() => {
     mockPost = vi.fn()
   })
 
-  it('returns the ridermap from a successful upload response', async () => {
-    mockPost.mockResolvedValueOnce({
+  it('uploads to the club-prefixed upload endpoint and returns the full response (D4: errors surfaced)', async () => {
+    const response: ApiResultUploadResponse = {
+      ridermap: { ID5877225: 16567 },
+      created: 1,
+      deleted: 0,
+      results_count: 2,
+      results_uploaded_at: '2026-08-29T10:05:00Z',
+      errors: [
+        { code: 'unknown_club', message: "Unknown club 'X'", ref: 'ID5877225' },
+      ],
+    }
+    mockPost.mockResolvedValueOnce({ data: response })
+
+    const result = await EntryService.uploadEntries('WaratahMastersCC', 3637, {
+      newriders: [],
+      updatedriders: [],
+      entries: [
+        {
+          rider: '101',
+          grade: 'A',
+          number: 11,
+          place: 1,
+          dnf: false,
+          grade_change: false,
+        },
+      ],
+    })
+
+    expect(mockPost).toHaveBeenCalledWith(
+      '/api/v1/clubs/WaratahMastersCC/races/3637/results/upload/',
+      expect.objectContaining({ entries: expect.any(Array) })
+    )
+    expect(result).toEqual(response)
+    expect(result.errors[0].code).toBe('unknown_club')
+  })
+
+  it('downloads entries from the club-prefixed entries endpoint', async () => {
+    mockGet = vi.fn().mockResolvedValueOnce({
       data: {
-        message: 'race results uploaded',
-        errors: [],
-        ridermap: { ID5877225: 16567 },
+        race_id: 3637,
+        results_count: 1,
+        results_uploaded_at: '2026-08-29T09:30:00Z',
+        entries: [
+          {
+            rider_id: 101,
+            rider_name: 'Alice Able',
+            club_slug: 'WaratahMastersCC',
+            grade: 'A',
+            usual_grade: 'A',
+            grade_change: false,
+            number: 11,
+            place: 1,
+            dnf: false,
+          },
+        ],
       },
     })
 
-    const payload: UploadPayload = { race: 1, entries: [], riders: [] }
+    const download = await EntryService.downloadEntries(
+      'WaratahMastersCC',
+      3637
+    )
 
-    await expect(EntryService.uploadEntries(payload)).resolves.toEqual({
-      ID5877225: 16567,
-    })
-  })
-
-  it('supports the legacy mapping response field', async () => {
-    mockPost.mockResolvedValueOnce({
-      data: { mapping: { ID5877225: '16567' } },
-    })
-
-    const payload: UploadPayload = { race: 1, entries: [], riders: [] }
-
-    await expect(EntryService.uploadEntries(payload)).resolves.toEqual({
-      ID5877225: '16567',
-    })
-  })
-})
-
-describe('RaceService', () => {
-  beforeEach(() => {
-    mockGet = vi.fn()
-    window.localStorage.clear()
-  })
-
-  it('loads races with select=raceday and caches by club', async () => {
-    mockGet.mockResolvedValueOnce({ data: racesFixture })
-
-    const races = await RaceService.loadRaces('WaratahMastersCC')
-
-    expect(races).toHaveLength(1)
-    expect(mockGet).toHaveBeenCalledWith('/api/races/', {
-      params: { club: 'WaratahMastersCC', select: 'raceday' },
-    })
-
-    const cached = RaceService.getFromCache('WaratahMastersCC', 'raceday')
-    expect(cached).toHaveLength(1)
-  })
-
-  it('propagates API errors', async () => {
-    mockGet.mockRejectedValueOnce({
-      response: {
-        status: 401,
-        data: { detail: 'Authentication credentials were not provided.' },
-      },
-    })
-
-    await expect(RaceService.loadRaces('WaratahMastersCC')).rejects.toBeTruthy()
+    expect(mockGet).toHaveBeenCalledWith(
+      '/api/v1/clubs/WaratahMastersCC/races/3637/entries/'
+    )
+    expect(download.entries[0].rider_id).toBe(101)
+    expect(download.results_count).toBe(1)
   })
 })
 
@@ -97,36 +203,123 @@ describe('ClubService', () => {
     window.localStorage.clear()
   })
 
-  it('loads clubs and caches them', async () => {
-    mockGet.mockResolvedValueOnce({ data: clubsFixture })
+  it('loads clubs from the v1 paginated envelope and caches them', async () => {
+    mockGet.mockResolvedValueOnce({ data: clubsPage })
 
     const clubs = await ClubService.loadClubs()
 
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/clubs/?page_size=1000')
     expect(clubs).toHaveLength(2)
-    expect(mockGet).toHaveBeenCalledWith('/api/clubs/')
-
-    const cached = ClubService.getFromCache()
-    expect(cached).toHaveLength(2)
+    expect(clubs[0]).toEqual({
+      id: 62,
+      name: 'Waratah Masters CC',
+      slug: 'WaratahMastersCC',
+      website: 'https://w.org/',
+    })
+    expect(ClubService.getFromCache()).toHaveLength(2)
+    expect(ClubService.findById(63)?.slug).toBe('ADFCycling')
   })
 
-  it('returns empty array for empty response', async () => {
-    mockGet.mockResolvedValueOnce({ data: [] })
+  it('follows absolute next links across pages', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          ...clubsPage,
+          count: 3,
+          next: 'https://test.cabici.net/api/v1/clubs/?page=2',
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          count: 3,
+          next: null,
+          previous: null,
+          results: [
+            {
+              id: 64,
+              name: 'KAT',
+              slug: 'KAT',
+              website: '',
+              contact: '',
+              manage_races: false,
+              manage_members: false,
+              manage_results: false,
+            },
+          ],
+        },
+      })
 
     const clubs = await ClubService.loadClubs()
 
-    expect(clubs).toHaveLength(0)
-    expect(ClubService.getFromCache()).toHaveLength(0)
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/api/v1/clubs/?page=2')
+    expect(clubs).toHaveLength(3)
   })
 
   it('propagates API errors', async () => {
     mockGet.mockRejectedValueOnce({
-      response: {
-        status: 500,
-        data: { detail: 'Server error' },
-      },
+      response: { status: 401, data: { detail: 'no' } },
     })
-
     await expect(ClubService.loadClubs()).rejects.toBeTruthy()
+  })
+})
+
+describe('RaceService', () => {
+  beforeEach(() => {
+    mockGet = vi.fn()
+    window.localStorage.clear()
+    // reset the racecourse cache between tests
+    ;(RaceService as unknown as { racecourseCache: unknown }).racecourseCache =
+      null
+  })
+
+  it('loads club-scoped races with the raceday date window and maps to the app shape', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/api/v1/racecourses/')) {
+        return Promise.resolve({
+          data: { count: 1, next: null, previous: null, results: courses },
+        })
+      }
+      return Promise.resolve({ data: racesPage })
+    })
+    window.localStorage.setItem(
+      'clubs',
+      JSON.stringify([
+        {
+          id: 62,
+          name: 'Waratah Masters CC',
+          slug: 'WaratahMastersCC',
+          website: '',
+        },
+      ])
+    )
+
+    const races = await RaceService.loadRaces('WaratahMastersCC')
+
+    expect(mockGet).toHaveBeenCalledWith(
+      '/api/v1/clubs/WaratahMastersCC/races/',
+      expect.objectContaining({
+        params: expect.objectContaining({
+          date_after: expect.any(String),
+          date_before: expect.any(String),
+          ordering: '-date',
+        }),
+      })
+    )
+    expect(races).toHaveLength(1)
+    expect(races[0].club.slug).toBe('WaratahMastersCC')
+    expect(races[0].location.name).toBe('Lansdowne Park')
+    expect(races[0].grading).toBe('A,B')
+    expect(races[0].category.display).toBe('Category 3 Club/Inter-Club')
+    expect(
+      RaceService.getFromCache('WaratahMastersCC', 'raceday')
+    ).toHaveLength(1)
+  })
+
+  it('propagates API errors', async () => {
+    mockGet.mockRejectedValueOnce({
+      response: { status: 401, data: { detail: 'no' } },
+    })
+    await expect(RaceService.loadRaces('WaratahMastersCC')).rejects.toBeTruthy()
   })
 })
 
@@ -134,6 +327,136 @@ describe('RiderService', () => {
   beforeEach(() => {
     mockGet = vi.fn()
     window.localStorage.clear()
+  })
+
+  it('full load uses the sync feed and stores the server_time watermark', async () => {
+    mockGet.mockResolvedValueOnce({ data: syncPage })
+
+    const riders = await RiderService.loadChangedRiders(null)
+
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/riders/sync/?page_size=1000')
+    expect(riders).toHaveLength(1)
+    expect(riders[0].clubslug).toBe('WaratahMastersCC')
+    expect(riders[0].grades.WaratahMastersCC).toBe('E')
+    expect(riders[0].member_category).toBe('Race')
+    expect(riders[0].member_date).toBe('2026-12-31')
+    expect(RiderService.getLastSyncTime()).toBe('2026-08-29T10:00:00Z')
+  })
+
+  it('follows cursor next links on the sync feed', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          ...syncPage,
+          next: 'https://test.cabici.net/api/v1/riders/sync/?cursor=abc',
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          ...syncPage,
+          server_time: '2026-08-29T11:00:00Z',
+          next: null,
+          results: [],
+          deleted: [],
+        },
+      })
+
+    await RiderService.loadChangedRiders(null)
+
+    expect(mockGet).toHaveBeenNthCalledWith(
+      2,
+      '/api/v1/riders/sync/?cursor=abc'
+    )
+    expect(RiderService.getLastSyncTime()).toBe('2026-08-29T11:00:00Z')
+  })
+
+  it('delta sync sends updated_after and merges with the cache', async () => {
+    window.localStorage.setItem(
+      'riderCache',
+      JSON.stringify({
+        riders: [
+          {
+            id: 17425,
+            first_name: 'Joseph',
+            last_name: 'Cruz',
+            clubslug: 'WaratahMastersCC',
+            licenceno: '507055',
+            classification: '',
+            member_category: 'Ride',
+            member_date: '2022-12-31',
+            grades: { WaratahMastersCC: 'F' },
+          },
+        ],
+        lastSyncTime: '2026-08-29T09:00:00Z',
+        lastFullSync: '2026-08-29T09:00:00Z',
+      })
+    )
+
+    mockGet.mockResolvedValueOnce({ data: syncPage })
+
+    const riders = await RiderService.loadChangedRiders('2026-08-29T09:00:00Z')
+
+    expect(mockGet).toHaveBeenCalledWith(
+      '/api/v1/riders/sync/?page_size=1000&updated_after=2026-08-29T09%3A00%3A00Z'
+    )
+    expect(riders).toHaveLength(1)
+    expect(riders[0].grades.WaratahMastersCC).toBe('E')
+    expect(riders[0].member_date).toBe('2026-12-31')
+  })
+
+  it('applies tombstones from a delta sync', async () => {
+    window.localStorage.setItem(
+      'riderCache',
+      JSON.stringify({
+        riders: [
+          { id: 1, licenceno: 'L1', classification: '', grades: {} },
+          { id: 2, licenceno: 'L2', classification: '', grades: {} },
+        ],
+        lastSyncTime: '2026-08-29T09:00:00Z',
+        lastFullSync: null,
+      })
+    )
+
+    mockGet.mockResolvedValueOnce({
+      data: {
+        server_time: '2026-08-29T10:00:00Z',
+        next: null,
+        results: [],
+        deleted: [
+          { id: 1, replaced_by: 2, deleted_at: '2026-08-29T10:00:00Z' },
+        ],
+      },
+    })
+
+    const riders = await RiderService.loadChangedRiders('2026-08-29T09:00:00Z')
+
+    expect(riders.map((r) => r.id)).toEqual([2])
+  })
+
+  it('falls back to a full load on 410 (watermark past retention)', async () => {
+    window.localStorage.setItem(
+      'riderCache',
+      JSON.stringify({
+        riders: [{ id: 1, licenceno: 'L1', classification: '', grades: {} }],
+        lastSyncTime: '2020-01-01T00:00:00Z',
+        lastFullSync: null,
+      })
+    )
+    mockGet
+      .mockRejectedValueOnce({ response: { status: 410 } })
+      .mockResolvedValueOnce({ data: syncPage })
+
+    const riders = await RiderService.loadChangedRiders('2020-01-01T00:00:00Z')
+
+    expect(mockGet).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('updated_after=2020-01-01')
+    )
+    expect(mockGet).toHaveBeenNthCalledWith(
+      2,
+      '/api/v1/riders/sync/?page_size=1000'
+    )
+    expect(riders).toHaveLength(1)
   })
 
   it('remaps a temporary rider ID in the rider cache', () => {
@@ -146,113 +469,8 @@ describe('RiderService', () => {
       grades: {},
     }
 
-    const riders = RiderService.remapRiderIds([tempRider], {
-      ID5877225: 16567,
-    })
+    const riders = RiderService.remapRiderIds([tempRider], { ID5877225: 16567 })
 
     expect(riders).toEqual([{ ...tempRider, id: 16567 }])
-  })
-
-  it('performs full rider load with pagination when no cache', async () => {
-    mockGet.mockImplementation((url: string) => {
-      if (url.includes('page=2')) {
-        return Promise.resolve({ data: ridersPage2 })
-      }
-      return Promise.resolve({ data: ridersPage1 })
-    })
-
-    const riders = await RiderService.loadChangedRiders(null)
-
-    expect(riders).toHaveLength(3)
-    expect(mockGet).toHaveBeenCalledWith('/api/riders/')
-    expect(mockGet).toHaveBeenCalledWith('/api/riders/?page=2')
-
-    const cached = RiderService.getFromCache()
-    expect(cached).toHaveLength(3)
-  })
-
-  it('performs incremental rider update and merges results', async () => {
-    const initialCache = {
-      riders: [
-        {
-          id: 17425,
-          first_name: 'Joseph',
-          last_name: 'Cruz',
-          club: 'Unknown Club',
-          clubslug: 'Unknown',
-          licenceno: '507055',
-          classification: 'M7',
-          member_category: 'race',
-          member_date: '2022-12-31',
-          grades: { WaratahMastersCC: 'E' },
-          gender: 'M',
-          emergencyphone: '',
-          emergencyname: '',
-          updated: '2022-11-26T23:13:14.607771+02:00',
-        },
-      ],
-      lastSyncTime: 1700000000,
-      lastFullSync: new Date().toISOString(),
-    }
-
-    window.localStorage.setItem('riderCache', JSON.stringify(initialCache))
-
-    mockGet.mockResolvedValueOnce({ data: ridersChanged })
-
-    const riders = await RiderService.loadChangedRiders(1700000000)
-
-    expect(mockGet).toHaveBeenCalledWith('/api/riders/?changed=1700000000')
-    expect(riders).toHaveLength(1)
-    expect(riders[0].member_date).toBe('2025-12-31')
-    expect(riders[0].grades.WaratahMastersCC).toBe('D')
-  })
-
-  it('propagates API errors with unauthorized response', async () => {
-    mockGet.mockRejectedValueOnce({
-      response: {
-        status: 401,
-        data: { detail: 'Authentication credentials were not provided.' },
-      },
-    })
-
-    await expect(
-      RiderService.loadChangedRiders(1700000000)
-    ).rejects.toBeTruthy()
-  })
-
-  it('handles empty changed response and keeps cache', async () => {
-    const initialCache = {
-      riders: [
-        {
-          id: 17425,
-          first_name: 'Joseph',
-          last_name: 'Cruz',
-          club: 'Unknown Club',
-          clubslug: 'Unknown',
-          licenceno: '507055',
-          classification: 'M7',
-          member_category: 'race',
-          member_date: '2022-12-31',
-          grades: { WaratahMastersCC: 'E' },
-          gender: 'M',
-          emergencyphone: '',
-          emergencyname: '',
-          updated: '2022-11-26T23:13:14.607771+02:00',
-        },
-      ],
-      lastSyncTime: 1700000000,
-      lastFullSync: new Date().toISOString(),
-    }
-
-    window.localStorage.setItem('riderCache', JSON.stringify(initialCache))
-
-    mockGet.mockResolvedValueOnce({
-      data: { count: 0, next: null, previous: null, results: [] },
-    })
-
-    const riders = await RiderService.loadChangedRiders(1700000000)
-
-    expect(riders).toHaveLength(1)
-    expect(riders[0].id).toBe(17425)
   })
 })

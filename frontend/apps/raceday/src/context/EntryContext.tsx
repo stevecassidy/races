@@ -1,9 +1,25 @@
 /**
- * Entry Context - manages race entries (riders entered in a race)
+ * Entry Context - manages race entries (riders entered in a race).
+ *
+ * Speaks the v1 race-day contract (docs/api-contract.md § Race-day contract):
+ * uploads POST {newriders, updatedriders, entries} to
+ * /api/v1/clubs/<slug>/races/<id>/results/upload/ (D1: the keys are native),
+ * downloads are keyed by rider_id (D2), and server errors[] are surfaced (D4).
  */
 
 import React, { createContext, useState, useCallback } from 'react'
-import { Rider, Entry, UploadPayload, RiderIdMapping } from '../types/models'
+import {
+  ApiNewRider,
+  ApiRaceEntries,
+  ApiRaceEntry,
+  ApiResultUpload,
+  ApiResultUploadResponse,
+  ApiUpdatedRider,
+  ApiUploadEntry,
+  ApiUploadError,
+  Rider,
+  RiderIdMapping,
+} from '../types/models'
 import { EntryService } from '../services/EntryService'
 import { RiderService } from '../services/RiderService'
 import { localStorage } from '../utils/storage'
@@ -17,9 +33,16 @@ export interface RaceEntry {
   tempId?: string // For new riders not yet in system
 }
 
+/** Server state of a race's results, from the last download/upload (2.6 overwrite warning). */
+interface RaceServerState {
+  resultsCount: number
+  resultsUploadedAt: string | null
+}
+
 export interface EntryContextType {
   entries: RaceEntry[]
   newRiders: Rider[]
+  uploadErrors: ApiUploadError[]
   isUploadCurrent: (raceId: number) => boolean
   hasUploadedRace: (raceId: number) => boolean
   loading: boolean
@@ -38,8 +61,15 @@ export interface EntryContextType {
     memberDate: string
   ) => void
   getEntries: () => RaceEntry[]
-  downloadEntries: (raceId: number, riders: Rider[]) => Promise<void>
-  uploadEntries: (raceId: number) => Promise<RiderIdMapping | null>
+  downloadEntries: (
+    raceId: number,
+    clubSlug: string,
+    riders: Rider[]
+  ) => Promise<void>
+  uploadEntries: (
+    raceId: number,
+    clubSlug: string
+  ) => Promise<ApiResultUploadResponse | null>
   clearEntries: (raceId?: number) => void
   clear: () => void
 }
@@ -48,51 +78,76 @@ export const EntryContext = createContext<EntryContextType | undefined>(
   undefined
 )
 
-interface EntryProviderProps {
-  children: React.ReactNode
+/** The race-day membership verification (A8): client-chosen category + expiry. */
+function membershipFor(rider: Rider): ApiNewRider['membership'] {
+  if (!rider.verifiedMemberDate) return undefined
+  return {
+    category: 'Race',
+    date: rider.verifiedMemberDate,
+    club_slug: rider.clubslug || undefined,
+  }
 }
 
+/**
+ * Build the v1 upload body. The race comes from the URL, never the payload.
+ * D1: new riders go in `newriders[]` with a temp_id that entries reference.
+ */
 export const buildUploadPayload = (
-  raceId: number,
   entries: RaceEntry[],
   newRiders: Rider[],
-  updatedRiders: Rider[] = []
-): UploadPayload => {
-  const ridersById = new Map<string, Rider>()
+  updatedRiders: Rider[] = [],
+  clubSlug?: string
+): ApiResultUpload => {
+  const newRiderByTempId = new Map(newRiders.map((r) => [String(r.id), r]))
 
-  for (const rider of [...newRiders, ...updatedRiders]) {
-    ridersById.set(String(rider.id), rider)
-  }
+  const newriders: ApiNewRider[] = newRiders.map((rider) => ({
+    temp_id: String(rider.id),
+    first_name: rider.first_name ?? '',
+    last_name: rider.last_name ?? '',
+    licenceno: rider.licenceno,
+    club_slug: rider.clubslug,
+    gender: (rider.gender || undefined) as ApiNewRider['gender'],
+    year_of_birth: rider.year_of_birth,
+    grade: clubSlug ? rider.grades?.[clubSlug] : undefined,
+    membership: membershipFor(rider),
+  }))
 
-  for (const entry of entries) {
-    if (entry.rider.verifiedMemberDate) {
-      ridersById.set(String(entry.rider.id), entry.rider)
-    }
-  }
+  const updatedriders: ApiUpdatedRider[] = updatedRiders
+    .filter((rider) => !newRiderByTempId.has(String(rider.id)))
+    .map((rider) => ({
+      id: Number(rider.id),
+      gender: (rider.gender || undefined) as ApiUpdatedRider['gender'],
+      membership: membershipFor(rider),
+    }))
 
-  return {
-    race: raceId,
-    entries: entries.map((entry): Entry => ({
-      rider: entry.rider.id,
+  const uploadEntries: ApiUploadEntry[] = entries.map((entry) => {
+    const number = parseInt(entry.number, 10)
+    return {
+      rider: String(entry.rider.id),
       grade: entry.grade,
-      number: entry.number,
-      place: typeof entry.place === 'number' ? entry.place : 0,
+      number: Number.isNaN(number) ? null : number,
+      place:
+        typeof entry.place === 'number' && entry.place > 0 ? entry.place : null,
       dnf: false,
       grade_change: entry.gradeChange,
-    })),
-    riders: Array.from(ridersById.values()),
-  }
+    }
+  })
+
+  return { newriders, updatedriders, entries: uploadEntries }
 }
 
+/**
+ * Map the race-day download onto local entries.
+ * D2: entries are keyed by `rider_id` (Rider.id), never a display string.
+ */
 export const mapDownloadedEntries = (
-  apiEntries: Entry[],
+  download: ApiRaceEntries,
   riders: Rider[]
 ): RaceEntry[] => {
   const riderMap = new Map(riders.map((rider) => [String(rider.id), rider]))
 
-  return apiEntries.reduce<RaceEntry[]>((acc, entry) => {
-    const riderId = entry.riderid ?? entry.rider
-    const rider = riderMap.get(String(riderId))
+  return download.entries.reduce<RaceEntry[]>((acc, entry: ApiRaceEntry) => {
+    const rider = riderMap.get(String(entry.rider_id))
 
     if (!rider) {
       return acc
@@ -105,7 +160,7 @@ export const mapDownloadedEntries = (
 
     const mappedEntry: RaceEntry = {
       rider,
-      number: entry.number ?? '',
+      number: entry.number != null ? String(entry.number) : '',
       grade: entry.grade ?? '',
       gradeChange: entry.grade_change ?? false,
     }
@@ -120,14 +175,18 @@ export const mapDownloadedEntries = (
 }
 
 const buildUploadSignature = (
-  raceId: number,
   entries: RaceEntry[],
   newRiders: Rider[],
-  updatedRiders: Rider[]
+  updatedRiders: Rider[],
+  clubSlug?: string
 ): string => {
   return JSON.stringify(
-    buildUploadPayload(raceId, entries, newRiders, updatedRiders)
+    buildUploadPayload(entries, newRiders, updatedRiders, clubSlug)
   )
+}
+
+interface EntryProviderProps {
+  children: React.ReactNode
 }
 
 export const EntryProvider: React.FC<EntryProviderProps> = ({ children }) => {
@@ -137,11 +196,21 @@ export const EntryProvider: React.FC<EntryProviderProps> = ({ children }) => {
   const [uploadedSignaturesByRace, setUploadedSignaturesByRace] = useState<
     Record<number, string>
   >({})
+  const [serverStateByRace, setServerStateByRace] = useState<
+    Record<number, RaceServerState>
+  >({})
+  const [downloadedStateByRace, setDownloadedStateByRace] = useState<
+    Record<number, string | null>
+  >({})
+  const [uploadedAtByRace, setUploadedAtByRace] = useState<
+    Record<number, string | null>
+  >({})
+  const [uploadErrors, setUploadErrors] = useState<ApiUploadError[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const isUploadCurrent = useCallback(
-    (raceId: number) => {
+    (raceId: number, clubSlug?: string) => {
       const uploadedSignature = uploadedSignaturesByRace[raceId]
       if (!uploadedSignature) {
         return false
@@ -149,7 +218,7 @@ export const EntryProvider: React.FC<EntryProviderProps> = ({ children }) => {
 
       return (
         uploadedSignature ===
-        buildUploadSignature(raceId, entries, newRiders, updatedRiders)
+        buildUploadSignature(entries, newRiders, updatedRiders, clubSlug)
       )
     },
     [entries, newRiders, updatedRiders, uploadedSignaturesByRace]
@@ -309,17 +378,32 @@ export const EntryProvider: React.FC<EntryProviderProps> = ({ children }) => {
   )
 
   const downloadEntries = useCallback(
-    async (raceId: number, riders: Rider[]): Promise<void> => {
+    async (
+      raceId: number,
+      clubSlug: string,
+      riders: Rider[]
+    ): Promise<void> => {
       setLoading(true)
       setError(null)
 
       try {
-        const apiEntries = await EntryService.downloadEntries(raceId)
-        const mappedEntries = mapDownloadedEntries(apiEntries, riders)
+        const download = await EntryService.downloadEntries(clubSlug, raceId)
+        const mappedEntries = mapDownloadedEntries(download, riders)
 
         setEntries(mappedEntries)
         setNewRiders([])
         setUpdatedRiders([])
+        setServerStateByRace((prev) => ({
+          ...prev,
+          [raceId]: {
+            resultsCount: download.results_count,
+            resultsUploadedAt: download.results_uploaded_at,
+          },
+        }))
+        setDownloadedStateByRace((prev) => ({
+          ...prev,
+          [raceId]: download.results_uploaded_at,
+        }))
         localStorage.entries.set(raceId, {
           entries: mappedEntries,
           newRiders: [],
@@ -338,24 +422,63 @@ export const EntryProvider: React.FC<EntryProviderProps> = ({ children }) => {
   )
 
   const uploadEntries = useCallback(
-    async (raceId: number): Promise<RiderIdMapping | null> => {
+    async (
+      raceId: number,
+      clubSlug: string
+    ): Promise<ApiResultUploadResponse | null> => {
       setLoading(true)
       setError(null)
+      setUploadErrors([])
 
       try {
+        // 2.6 overwrite warning: before overwriting results this device did
+        // not download or last upload, confirm with the race director
+        const serverState = serverStateByRace[raceId]
+        if (
+          serverState &&
+          serverState.resultsCount > 0 &&
+          serverState.resultsUploadedAt &&
+          serverState.resultsUploadedAt !== downloadedStateByRace[raceId] &&
+          serverState.resultsUploadedAt !== uploadedAtByRace[raceId]
+        ) {
+          const confirmed = window.confirm(
+            `This race already has ${serverState.resultsCount} results, uploaded at ${serverState.resultsUploadedAt}. Overwrite them?`
+          )
+          if (!confirmed) {
+            setError('Upload cancelled')
+            return null
+          }
+        }
+
         const payload = buildUploadPayload(
-          raceId,
           entries,
           newRiders,
-          updatedRiders
+          updatedRiders,
+          clubSlug
+        )
+        const response = await EntryService.uploadEntries(
+          clubSlug,
+          raceId,
+          payload
         )
 
-        const mapping = await EntryService.uploadEntries(payload)
+        // D4: surface the server's coded errors to the race director
+        if (response.errors && response.errors.length > 0) {
+          setUploadErrors(response.errors)
+          setError(
+            `Uploaded with ${response.errors.length} warning(s): ` +
+              response.errors
+                .map((e) => `${e.code} (${e.ref}): ${e.message}`)
+                .join('; ')
+          )
+        }
+
+        const mapping: RiderIdMapping = response.ridermap ?? {}
 
         let entriesToStore = entries
         let newRidersToStore = newRiders
 
-        if (mapping) {
+        if (Object.keys(mapping).length > 0) {
           entriesToStore = entries.map((entry) => {
             const currentId = String(entry.rider.id)
             if (!mapping[currentId]) {
@@ -383,16 +506,27 @@ export const EntryProvider: React.FC<EntryProviderProps> = ({ children }) => {
           newRiders: newRidersToStore,
           updatedRiders: [],
         })
+        setServerStateByRace((prev) => ({
+          ...prev,
+          [raceId]: {
+            resultsCount: response.results_count,
+            resultsUploadedAt: response.results_uploaded_at,
+          },
+        }))
+        setUploadedAtByRace((prev) => ({
+          ...prev,
+          [raceId]: response.results_uploaded_at,
+        }))
         setUploadedSignaturesByRace((prev) => ({
           ...prev,
           [raceId]: buildUploadSignature(
-            raceId,
             entriesToStore,
             newRidersToStore,
-            []
+            [],
+            clubSlug
           ),
         }))
-        return mapping
+        return response
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'Failed to upload entries'
@@ -402,7 +536,14 @@ export const EntryProvider: React.FC<EntryProviderProps> = ({ children }) => {
         setLoading(false)
       }
     },
-    [entries, newRiders, updatedRiders]
+    [
+      entries,
+      newRiders,
+      updatedRiders,
+      serverStateByRace,
+      downloadedStateByRace,
+      uploadedAtByRace,
+    ]
   )
 
   const getEntries = useCallback(() => {
@@ -414,6 +555,7 @@ export const EntryProvider: React.FC<EntryProviderProps> = ({ children }) => {
     setNewRiders([])
     setUpdatedRiders([])
     setError(null)
+    setUploadErrors([])
     if (typeof raceId === 'number') {
       localStorage.entries.set(raceId, { entries: [], newRiders: [] })
     }
@@ -424,11 +566,13 @@ export const EntryProvider: React.FC<EntryProviderProps> = ({ children }) => {
     setNewRiders([])
     setUpdatedRiders([])
     setError(null)
+    setUploadErrors([])
   }, [])
 
   const value: EntryContextType = {
     entries,
     newRiders,
+    uploadErrors,
     isUploadCurrent,
     hasUploadedRace,
     loading,

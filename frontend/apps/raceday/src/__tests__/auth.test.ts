@@ -1,53 +1,56 @@
 /**
- * Tests for AuthContext - login/logout/session restoration
+ * Tests for the v1 auth transport (utils/api) and helper functions.
+ *
+ * Auth state is not persisted to localStorage any more: the access token is
+ * in memory and the refresh token is an httpOnly cookie (checklist 2.3).
  */
 
 import { describe, it, expect, beforeEach } from 'vitest'
+import {
+  getAccessToken,
+  setAccessToken,
+  stripOrigin,
+  getCsrfToken,
+} from '../utils/api'
 import { localStorage as storageUtil } from '../utils/storage'
 import { isFinancial, usualGrade, generateTempRiderId } from '../utils/helpers'
 import { Rider } from '../types/models'
 
-describe('AuthContext and Storage', () => {
+describe('auth transport (v1 JWT)', () => {
   beforeEach(() => {
-    // Clear localStorage before each test
+    window.localStorage.clear()
+    setAccessToken(null)
+  })
+
+  it('holds the access token in memory only', () => {
+    expect(getAccessToken()).toBeNull()
+    setAccessToken('abc123')
+    expect(getAccessToken()).toBe('abc123')
+    // nothing written to localStorage
+    expect(window.localStorage.length).toBe(0)
+  })
+
+  it('reads the csrftoken cookie for CSRF-protected writes', () => {
+    expect(getCsrfToken()).toBeNull()
+    document.cookie = 'csrftoken=test-csrf-token'
+    expect(getCsrfToken()).toBe('test-csrf-token')
+    document.cookie = 'csrftoken=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+  })
+
+  it('stripOrigin reduces absolute next links to paths', () => {
+    expect(
+      stripOrigin('https://api.example.com/api/v1/riders/sync/?cursor=abc')
+    ).toBe('/api/v1/riders/sync/?cursor=abc')
+    expect(stripOrigin('/api/v1/clubs/')).toBe('/api/v1/clubs/')
+  })
+})
+
+describe('offline storage', () => {
+  beforeEach(() => {
     window.localStorage.clear()
   })
 
-  it('should store and retrieve user from localStorage', () => {
-    const mockUser = {
-      token: 'test-token-123',
-      first_name: 'John',
-      last_name: 'Doe',
-      email: 'john@example.com',
-      club: 'ABC',
-      official: true,
-    }
-
-    storageUtil.user.set(mockUser)
-    const retrieved = storageUtil.user.get()
-
-    expect(retrieved).toEqual(mockUser)
-    expect(retrieved?.token).toBe('test-token-123')
-  })
-
-  it('should clear user from localStorage', () => {
-    const mockUser = {
-      token: 'test-token',
-      first_name: 'Jane',
-      last_name: 'Smith',
-      email: 'jane@example.com',
-      club: 'XYZ',
-      official: false,
-    }
-
-    storageUtil.user.set(mockUser)
-    expect(storageUtil.user.get()).toBeTruthy()
-
-    storageUtil.user.clear()
-    expect(storageUtil.user.get()).toBeNull()
-  })
-
-  it('should store and retrieve races', () => {
+  it('stores and retrieves races', () => {
     const mockRaces = [
       {
         id: 1,
@@ -63,14 +66,12 @@ describe('AuthContext and Storage', () => {
         signontime: '09:00',
         starttime: '10:00',
         website: '',
-        status: 'published',
+        status: 'p',
         description: '',
-        officials: {},
-        discipline: { key: 'RR', display: 'Road Race' },
-        category: { key: 'EM', display: 'Elite Men' },
-        licencereq: { key: 'LIC', display: 'License Required' },
-        grading: 'grading1',
-        url: '',
+        discipline: { key: 'r', display: 'Road' },
+        category: { key: '3', display: 'Category 3 Club/Inter-Club' },
+        licencereq: { key: 'em.mw', display: 'Elite or Masters Men & Women' },
+        grading: 'A,B',
       },
     ]
 
@@ -96,9 +97,6 @@ describe('Helper Functions', () => {
       classification: 'A',
       member_date: tomorrow.toISOString().split('T')[0],
       grades: {},
-      dob: '1990-01-01',
-      phone: '123456',
-      email: 'test@example.com',
     }
 
     const nonFinancialRider: Rider = {
@@ -107,9 +105,6 @@ describe('Helper Functions', () => {
       classification: 'B',
       member_date: yesterday.toISOString().split('T')[0],
       grades: {},
-      dob: '1995-01-01',
-      phone: '654321',
-      email: 'test2@example.com',
     }
 
     expect(isFinancial(financialRider)).toBe(true)
@@ -123,9 +118,6 @@ describe('Helper Functions', () => {
       classification: 'A',
       member_date: '2026-12-31',
       grades: { ABC: 'A', XYZ: 'B', DEF: 'C' },
-      dob: '1990-01-01',
-      phone: '123456',
-      email: 'test@example.com',
     }
 
     expect(usualGrade(rider, 'ABC')).toBe('A')

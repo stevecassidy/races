@@ -15,7 +15,6 @@ vi.mock('../hooks/useContexts', () => ({
 
 const race: Race = {
   id: 1,
-  url: '/api/races/1/',
   club: { name: 'Waratah Masters CC', id: 62, slug: 'WaratahMastersCC' },
   location: { id: 1, name: 'Track', shortname: 'TRK', location: '0,0' },
   title: 'Club Criterium',
@@ -25,10 +24,9 @@ const race: Race = {
   website: '',
   status: 'p',
   description: '',
-  officials: {},
-  discipline: { key: 'CRIT', display: 'Criterium' },
-  category: { key: 'OPEN', display: 'Open' },
-  licencereq: { key: 'RACE', display: 'Race Licence' },
+  discipline: { key: 'r', display: 'Road' },
+  category: { key: '3', display: 'Category 3 Club/Inter-Club' },
+  licencereq: { key: 'em.mw', display: 'Elite or Masters Men & Women' },
   grading: 'A,B',
 }
 
@@ -40,7 +38,7 @@ const riderA1: Rider = {
   clubslug: 'WaratahMastersCC',
   licenceno: 'LIC101',
   classification: 'A',
-  member_category: 'race',
+  member_category: 'Race',
   member_date: '2026-12-31',
   grades: { WaratahMastersCC: 'A' },
 }
@@ -53,7 +51,7 @@ const riderA2: Rider = {
   clubslug: 'WaratahMastersCC',
   licenceno: 'LIC102',
   classification: 'A',
-  member_category: 'race',
+  member_category: 'Race',
   member_date: '2026-12-31',
   grades: { WaratahMastersCC: 'A' },
 }
@@ -66,7 +64,7 @@ const riderB1: Rider = {
   clubslug: 'WaratahMastersCC',
   licenceno: 'LIC201',
   classification: 'B',
-  member_category: 'race',
+  member_category: 'Race',
   member_date: '2026-12-31',
   grades: { WaratahMastersCC: 'B' },
 }
@@ -89,6 +87,8 @@ function renderPage(
     updateEntryPlace,
     isUploadCurrent: vi.fn(() => uploadState.isUploadCurrent ?? false),
     hasUploadedRace: vi.fn(() => uploadState.hasUploadedRace ?? false),
+    uploadErrors: [],
+    error: null,
   })
 
   render(

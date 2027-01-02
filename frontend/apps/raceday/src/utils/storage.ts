@@ -1,10 +1,12 @@
 /**
- * localStorage helpers for persisting state
+ * localStorage helpers for persisting offline state.
+ *
+ * Auth state is deliberately NOT persisted here: the access token lives in
+ * memory only and the refresh token is an httpOnly cookie (checklist 2.3).
  */
 
-import { Club, Race, Rider, User } from '../types/models'
+import { Club, Race, Rider } from '../types/models'
 
-const USER_KEY = 'user'
 const RACES_KEY = 'races'
 const RIDERS_KEY = 'riders'
 const CLUBS_KEY = 'clubs'
@@ -14,18 +16,6 @@ export function getEntryStorageKey(raceId: number): string {
 }
 
 export const localStorage = {
-  user: {
-    get: (): User | null => {
-      const item = window.localStorage.getItem(USER_KEY)
-      return item ? (JSON.parse(item) as User) : null
-    },
-    set: (value: User) => {
-      window.localStorage.setItem(USER_KEY, JSON.stringify(value))
-    },
-    clear: () => {
-      window.localStorage.removeItem(USER_KEY)
-    },
-  },
   races: {
     get: (): Race[] | null => {
       const item = window.localStorage.getItem(RACES_KEY)
