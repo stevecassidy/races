@@ -1,7 +1,6 @@
 """Auth views: token, logout, me, register, profile, password reset."""
 
 from django.conf import settings
-from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
 from django.middleware.csrf import get_token
