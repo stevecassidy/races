@@ -22,3 +22,5 @@ deploy/terraform/backend.tf
 .venv-master/
 
 node_modules/
+# Generated API client intermediate (src/api.gen.ts is committed)
+frontend/packages/api-client/schema.yaml

@@ -3,11 +3,21 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Generated TypeScript client for the Cabici v1 API (OpenAPI schema). Scaffold only in Phase 3 — generated output is not committed until an app first consumes it (checklist 3.2).",
+  "description": "Generated TypeScript client types for the Cabici v1 API (OpenAPI schema). The generated src/api.gen.ts is committed and kept in sync with the served schema by CI (checklist 3.2).",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
-    "generate": "node scripts/generate.mjs"
+    "generate": "node scripts/generate.mjs",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
-    "openapi-typescript": "^7.0.0"
+    "openapi-typescript": "^7.0.0",
+    "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
   }
 }

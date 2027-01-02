@@ -1,12 +1,45 @@
 /**
- * Core data models for Cabici Race Manager
+ * App-level data models.
+ *
+ * Wire shapes come from the generated API client (@cabici/api-client) —
+ * the aliases below re-export the generated schemas so services and contexts
+ * are typed against the served contract, not hand-written types.
  */
 
+import type { components } from '@cabici/api-client'
+
+type Schemas = components['schemas']
+
+// --- Generated v1 wire types (re-exported for the app) ---
+export type ApiClub = Schemas['Club']
+export type ApiRace = Schemas['Race']
+export type ApiRaceCourse = Schemas['RaceCourse']
+export type ApiAuthProfile = Schemas['AuthProfile']
+export type ApiRiderSync = Schemas['RiderSync']
+export type ApiRiderSyncPage = Schemas['RiderSyncPage']
+export type ApiRiderTombstone = Schemas['RiderTombstone']
+export type ApiRaceEntries = Schemas['RaceEntries']
+export type ApiRaceEntry = Schemas['RaceEntry']
+export type ApiResultUpload = Schemas['ResultUpload']
+export type ApiNewRider = Schemas['NewRider']
+export type ApiUpdatedRider = Schemas['UpdatedRider']
+export type ApiUploadEntry = Schemas['UploadEntry']
+export type ApiResultUploadResponse = Schemas['ResultUploadResponse']
+export type ApiUploadError = Schemas['UploadError']
+export type ApiMembershipVerification = Schemas['MembershipVerification']
+
+/** Map of new-rider temp_id → server Rider.id, from the upload response. */
+export type RiderIdMapping = ApiResultUploadResponse['ridermap']
+
+// --- App models (UI state; PII-minimised per the 2.1 rider data minimisation) ---
+
 export interface User {
-  token: string
+  id: number
+  username: string
+  email: string
   first_name: string
   last_name: string
-  email: string
+  /** The user's club slug — the tenant prefix for club-scoped API calls. */
   club: string
   official: boolean
 }
@@ -15,6 +48,7 @@ export interface Rider {
   id: number | string
   first_name?: string
   last_name?: string
+  /** Club display name (informational). */
   club?: string
   clubslug?: string
   licenceno: string
@@ -23,17 +57,16 @@ export interface Rider {
   member_date?: string
   grades: { [clubslug: string]: string }
   gender?: string
-  emergencyphone?: string
-  emergencyname?: string
-  dob?: string
-  phone?: string
+  year_of_birth?: number
+  /** Sent with new-rider uploads; not returned by the sync feed (PII minimisation). */
   email?: string
-  updated?: string // ISO timestamp for incremental sync
-  verifiedMemberDate?: string // Local verification: YYYY-MM-DD format, sent to server on upload
+  updated?: string // ISO timestamp from the sync feed
+  /** Local at-the-track verification: YYYY-MM-DD, sent as membership on upload. */
+  verifiedMemberDate?: string
 }
 
 export interface Club {
-  url: string
+  id: number
   name: string
   slug: string
   website: string
@@ -41,18 +74,6 @@ export interface Club {
 
 export interface Race {
   id: number
-  url: string
-  club: {
-    name: string
-    id: number
-    slug: string
-  }
-  location: {
-    id: number
-    name: string
-    shortname: string
-    location: string
-  }
   title: string
   date: string
   signontime: string
@@ -60,32 +81,13 @@ export interface Race {
   website: string
   status: string
   description: string
-  officials: object
-  discipline: {
-    key: string
-    display: string
-  }
-  category: {
-    key: string
-    display: string
-  }
-  licencereq: {
-    key: string
-    display: string
-  }
+  club: { name: string; id: number; slug: string }
+  location: { id: number; name: string; shortname: string; location: string }
+  category: { key: string; display: string }
+  discipline: { key: string; display: string }
+  licencereq: { key: string; display: string }
+  /** Comma-separated grade list, as the entry/results pages expect. */
   grading: string
-}
-
-export interface Entry {
-  rider: number | string
-  riderid?: number | string
-  rider_name?: string
-  club?: string
-  grade: string
-  number: string
-  place: number
-  dnf: boolean
-  grade_change?: boolean
 }
 
 export interface Result {
@@ -98,23 +100,3 @@ export interface EntryValidationResult {
   ok: boolean
   message: string
 }
-
-export interface UploadPayload {
-  race: number
-  entries: Entry[]
-  riders: Rider[]
-}
-
-export interface RiderIdMapping {
-  [tempId: string]: number | string
-}
-
-// API Response wrapper types
-export interface PaginatedResponse<T> {
-  count: number
-  next: string | null
-  previous: string | null
-  results: T[]
-}
-
-export type SimpleArrayResponse<T> = T[]

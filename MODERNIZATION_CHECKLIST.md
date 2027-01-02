@@ -496,15 +496,22 @@ over together; the deployed client keeps being served by `master` until then.
 ### 3.2 Package: `api-client`
 
 - [x] Package scaffolded at `frontend/packages/api-client` with a `generate`
-  script (`bin/develop.py spectacular` → `openapi-typescript`) — 2026-12-30;
-  generated `src/api.gen.ts` intentionally not committed until an app first
-  consumes it
+  script (`bin/develop.py spectacular --urlconf races.apps.cabici.api.urls`
+  → `openapi-typescript`) — 2026-12-30; the generated `src/api.gen.ts` is
+  committed since 4.7 (first consumer: `apps/raceday`), exposed via
+  `src/index.ts` (`paths` / `operations` / `components` types)
 - [x] Schema enum naming made deterministic — `ENUM_NAME_OVERRIDES` in
   `SPECTACULAR_SETTINGS` names the colliding choice sets (`RaceStatusEnum`,
   `ContentStatusEnum`, `RaceCategoryEnum`, `MembershipCategoryEnum`); `generate`
   now runs with 0 warnings/errors — 2026-12-30
-- [ ] Versioned alongside the API — CI contract test ensures sync (2.8)
-- [ ] Consumed by all three apps
+- [x] Versioned alongside the API — CI job `api-client-sync` in `ci.yml`
+  regenerates the client and fails on any diff of `api.gen.ts` (4.7)
+- [x] Typed runtime client — `src/client.ts` exports `createApiClient =
+  createClient<paths>` (openapi-fetch 0.17): `client.GET(path, {params})` is
+  fully typed from the path literal, so callers never annotate responses by
+  hand (4.7)
+- [ ] Consumed by all three apps — `apps/raceday` done in 4.7; `apps/manage`
+  and `apps/web` follow in Phases 4/5
 
 ### 3.3 Package: `ui` (deferred)
 
@@ -523,7 +530,7 @@ over together; the deployed client keeps being served by `master` until then.
 
 ---
 
-## Phase 4: Management Frontend (React) — started 2026-12-30 (4.7 vendoring in progress)
+## Phase 4: Management Frontend (React) — 4.7 raceday vendored and migrated to the v1 API
 
 **Stack:** React 18 + Vite + TypeScript + MUI + TanStack Query + React Hook Form
 + React Router 6 + Vitest. Matches the race-day app so `packages/ui` and
@@ -601,15 +608,34 @@ over together; the deployed client keeps being served by `master` until then.
   vendored tests pass in the workspace.
 - [x] Migrate vendored code onto the shared ESLint 9 / Prettier configs
   (removed the `apps/raceday/**` ignores and `.eslintrc.cjs`)
-- [ ] Integrate `packages/api-client` (replace hand-written types/axios calls)
-- [ ] Fix **D1**: app sends `newriders`, server reads `riders`
-- [ ] Fix **D2**: download mapping uses `riderid` not display string
-- [ ] Fix **D4**: surface server `errors[]` to the race director
+- [x] Integrate `packages/api-client` (replace hand-written types/axios calls)
+  — 4.7: the generated `paths`/`components` types are the only wire shapes;
+  `utils/api.ts` is a same-origin **openapi-fetch** transport (axios removed):
+  `createApiClient<paths>` calls are typed by path literal, `unwrap()` narrows
+  the `{data, error}` union into `ApiError`, `getAllPages()`/`parseNextPage()`
+  follow paginated `next` links through the runtime path cast, and client
+  middleware does Bearer-in-memory + httpOnly refresh cookie + CSRF header on
+  writes + 401 → refresh → retry; Vite proxies `/api` in dev so the cookie
+  flow is same-origin there too
+- [x] Migrated off `AUTH_HEADER_PREFIX = 'Token'` + `localStorage` token
+  storage (2.3): login via `POST /api/v1/auth/token/`, session bootstrap from
+  the refresh cookie, `POST /api/v1/auth/logout/` on logout
+- [x] Fix **D1**: uploads send `newriders[]`/`updatedriders[]` natively, entries
+  reference new riders by `temp_id`
+- [x] Fix **D2**: downloads map entries by `rider_id`, never a display string
+- [x] Fix **D4**: server `errors[]` surface in `EntryContext.uploadErrors` and
+  in the sidebar/results UI
 - [x] Subpath mounting: `/raceday/` (vite `base`, router `basename`, PWA scope)
-- [ ] Regression tests through the real HTTP boundary
-- [ ] Offline contract preserved: full load + `localStorage` cache + delta merge
-- [ ] Carry over `PROJECT_CONTEXT.md` from the app repo (the app's design
-  record)
+- [x] Regression tests through the real HTTP boundary:
+  `src/__tests__/http-boundary.test.ts` runs the real axios transport against
+  a real local HTTP server and asserts the D1/D2/D4 wire rules
+- [x] Offline contract preserved: full load + `localStorage` cache + delta
+  merge via `/api/v1/riders/sync/` (`updated_after` watermark, cursor pages,
+  tombstones dropped, 410 → full reload). Known edge: a merged rider's
+  `replaced_by` is not yet used to remap local entries (surfaced via upload
+  `errors[]` / next download)
+- [x] Carry over `PROJECT_CONTEXT.md` from the app repo (the app's design
+  record) — landed with the vendoring commit
 
 ### 4.8 Testing & Quality
 

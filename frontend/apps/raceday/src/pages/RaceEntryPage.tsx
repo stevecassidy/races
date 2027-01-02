@@ -92,9 +92,8 @@ const RaceEntryPage: React.FC = () => {
   const [newRiderGrade, setNewRiderGrade] = useState('')
   const [newRiderError, setNewRiderError] = useState<string | null>(null)
   const [newRiderEmail, setNewRiderEmail] = useState('')
-  const [newRiderPhone, setNewRiderPhone] = useState('')
   const [newRiderGender, setNewRiderGender] = useState('')
-  const [newRiderDob, setNewRiderDob] = useState('')
+  const [newRiderYearOfBirth, setNewRiderYearOfBirth] = useState('')
   const raceNumberInputRef = useRef<HTMLInputElement | null>(null)
 
   const ridersPerPage = 10
@@ -159,9 +158,8 @@ const RaceEntryPage: React.FC = () => {
     setNewRiderNumber('')
     setNewRiderGrade('')
     setNewRiderEmail('')
-    setNewRiderPhone('')
     setNewRiderGender('')
-    setNewRiderDob('')
+    setNewRiderYearOfBirth('')
   }
 
   useEffect(() => {
@@ -321,16 +319,17 @@ const RaceEntryPage: React.FC = () => {
       clubslug: clubSlug,
       licenceno: license,
       classification: 'unknown',
-      member_category: 'race',
+      member_category: 'Race',
       member_date: membershipDate,
       verifiedMemberDate: membershipDate,
       grades: {
         [selectedRace.club.slug]: grade,
       },
       email: newRiderEmail || undefined,
-      phone: newRiderPhone || undefined,
       gender: newRiderGender || undefined,
-      dob: newRiderDob || undefined,
+      year_of_birth: newRiderYearOfBirth
+        ? parseInt(newRiderYearOfBirth, 10) || undefined
+        : undefined,
     }
 
     addNewRider(newRider)
@@ -350,9 +349,8 @@ const RaceEntryPage: React.FC = () => {
     setNewRiderNumber('')
     setNewRiderGrade('')
     setNewRiderEmail('')
-    setNewRiderPhone('')
     setNewRiderGender('')
-    setNewRiderDob('')
+    setNewRiderYearOfBirth('')
     setRiderSearch('')
     setRiderPage(1)
     setEntryPage(1)
@@ -902,15 +900,6 @@ const RaceEntryPage: React.FC = () => {
               />
               <TextField
                 fullWidth
-                label="Phone"
-                value={newRiderPhone}
-                onChange={(e) => {
-                  setNewRiderPhone(e.target.value)
-                  setNewRiderError(null)
-                }}
-              />
-              <TextField
-                fullWidth
                 select
                 label="Gender"
                 value={newRiderGender}
@@ -925,14 +914,14 @@ const RaceEntryPage: React.FC = () => {
               </TextField>
               <TextField
                 fullWidth
-                type="date"
-                label="Date of Birth"
-                value={newRiderDob}
+                type="number"
+                label="Year of Birth"
+                value={newRiderYearOfBirth}
                 onChange={(e) => {
-                  setNewRiderDob(e.target.value)
+                  setNewRiderYearOfBirth(e.target.value)
                   setNewRiderError(null)
                 }}
-                InputLabelProps={{ shrink: true }}
+                inputProps={{ min: 1900, max: new Date().getFullYear() }}
               />
               {newRiderError && <Alert severity="error">{newRiderError}</Alert>}
             </Box>
