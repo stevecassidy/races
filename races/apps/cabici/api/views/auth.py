@@ -123,7 +123,7 @@ class AuthMeView(APIView):
     permission_classes = (IsAuthenticated,)
 
     @extend_schema(
-        summary="Get current authenticated user", auth=AUTH_REQUIRED_SCHEMES, responses={200: {"type": "object"}}
+        summary="Get current authenticated user", auth=AUTH_REQUIRED_SCHEMES, responses={200: AuthProfileSerializer}
     )
     def get(self, request):
         return Response(profile_payload(request.user))
