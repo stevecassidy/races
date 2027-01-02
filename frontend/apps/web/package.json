@@ -1,0 +1,23 @@
+{
+  "name": "@cabici/web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Cabici public presentation site (Astro + React islands). Phase 3 scaffold — the per-club site is built out in Phase 5.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/react": "^4.0.0",
+    "astro": "^5.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 17425,
+      "first_name": "Joseph",
+      "last_name": "Cruz",
+      "club": "Unknown Club",
+      "clubslug": "Unknown",
+      "licenceno": "507055",
+      "classification": "M7",
+      "member_category": "race",
+      "member_date": "2025-12-31",
+      "grades": { "WaratahMastersCC": "D" },
+      "gender": "M",
+      "emergencyphone": "",
+      "emergencyname": "",
+      "updated": "2026-01-31T10:00:00.000000+00:00"
+    }
+  ]
+}

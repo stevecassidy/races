@@ -14,32 +14,26 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from django.test import TestCase
-from django.urls import reverse
-from django.contrib.auth.models import User
-from django_webtest import WebTest
-from webtest import Upload
 import datetime
-import csv
-import tempfile
-import random
 
-from races.apps.cabici.models import Club, RaceCourse, Race
-from races.apps.cabici.usermodel import Rider, Membership, parse_img_members
+from django.contrib.auth.models import User
+from django.test import TestCase
+
+from races.apps.cabici.models import Club, Membership, Rider
 
 TESTFILE = "races/apps/cabici/tests/worldtour-riders-justgo.xlsx"
 
-class JustGoTests(TestCase):
 
-    fixtures = ['clubs', 'users', 'riders']
+class JustGoTests(TestCase):
+    fixtures = ["clubs", "users", "riders"]
 
     def test_update_from_spreadsheet(self):
         """Update user data from a spreadsheet like those from JustGo"""
 
-        self.lotto = Club.objects.get(slug='LTS')
-        self.mov = Club.objects.get(slug='MOV')
-        self.oge = Club.objects.get(slug='OGE')
-    
+        self.lotto = Club.objects.get(slug="LTS")
+        self.mov = Club.objects.get(slug="MOV")
+        self.oge = Club.objects.get(slug="OGE")
+
         cyclingnsw, created = Club.objects.get_or_create(name="CyclingNSW", slug="CNSW")
 
         valverde = User.objects.get(pk=2531)
@@ -48,12 +42,13 @@ class JustGoTests(TestCase):
         membership.save()
 
         # a user with missing data
-        usernodob = User(first_name="Steve", last_name="Cassidy", username="stevecassidy", email="steve.cassidy@gmail.com")
+        usernodob = User(
+            first_name="Steve", last_name="Cassidy", username="stevecassidy", email="steve.cassidy@gmail.com"
+        )
         usernodob.save()
         usernodob.rider = Rider(user=usernodob, licenceno="135630")
         usernodob.rider.club = cyclingnsw
         usernodob.rider.save()
-
 
         # give Tim a membership that is not in the spreadsheet and should be deleted
         tim = User.objects.get(last_name="WELLENS")
@@ -64,10 +59,10 @@ class JustGoTests(TestCase):
             result = Rider.objects.update_from_justgo_spreadsheet(self.mov, TESTFILE)
 
             self.assertEqual(dict, type(result))
-            self.assertIn('updated', result)
-            self.assertIn('added', result)
+            self.assertIn("updated", result)
+            self.assertIn("added", result)
 
-            updated_users = [u['user'] for u in result['updated']]
+            updated_users = [u["user"] for u in result["updated"]]
 
             # Valverde should be updated, get the new record
             valverde = User.objects.get(pk=2531)
@@ -76,20 +71,20 @@ class JustGoTests(TestCase):
             # his year of birth should now be 2000
             self.assertEqual(valverde.rider.year_of_birth, 2000)
             # and gender should have changed to F
-            self.assertEqual(valverde.rider.gender, 'F')
+            self.assertEqual(valverde.rider.gender, "F")
 
             # expect one new rider
-            self.assertEqual(1, len(result['added']))
+            self.assertEqual(1, len(result["added"]))
             # and their club should be set
-            self.assertEqual(self.mov, result['added'][0].rider.club)
+            self.assertEqual(self.mov, result["added"][0].rider.club)
             # and they should have a licence number from the excel file
-            self.assertEqual(result['added'][0].rider.licenceno, "100001")
+            self.assertEqual(result["added"][0].rider.licenceno, "100001")
 
             # re-fetch this user to check db updates
             usernodob = User.objects.get(last_name="Cassidy")
             self.assertIn(usernodob, updated_users)
-            self.assertEqual('M', usernodob.rider.gender)
-            self.assertEqual('2000', usernodob.rider.postcode)
+            self.assertEqual("M", usernodob.rider.gender)
+            self.assertEqual("2000", usernodob.rider.postcode)
 
             # club should be updated
             self.assertEqual(self.mov, usernodob.rider.club)
@@ -99,19 +94,19 @@ class JustGoTests(TestCase):
             diego_memberships = Membership.objects.filter(rider=diego.rider, date__year=2027)
             self.assertEqual(len(diego_memberships), 1)
             self.assertEqual(diego_memberships[0].date, datetime.date(2027, 7, 2))
-            self.assertEqual(diego_memberships[0].category, 'race')
+            self.assertEqual(diego_memberships[0].category, "Race")
 
             # Mark is a non-riding member
             soler = User.objects.get(last_name="SOLER")
             soler_memberships = Membership.objects.get(rider=soler.rider, date__year=2027)
-            self.assertEqual(soler_memberships.category, 'ride')
+            self.assertEqual(soler_memberships.category, "Ride")
 
-            # Boris's has a new postcode  
+            # Boris's has a new postcode
             boris = User.objects.get(last_name="VALLEE")
-            self.assertEqual(boris.rider.postcode, '2000')
+            self.assertEqual(boris.rider.postcode, "2000")
 
             # Tim is an add-on member for MOV
-            # should be flagged as add-on 
+            # should be flagged as add-on
             # with main club as LOTTO
             tim_membership_mov = Membership.objects.get(rider=tim.rider, club=self.mov, date__year=2027)
             self.assertTrue(tim_membership_mov.add_on)
@@ -132,21 +127,37 @@ class JustGoTests(TestCase):
 
         self.assertEqual(dict, type(result))
         # the file was read and processed: riders were added and updated
-        self.assertTrue(len(result['added']) > 0)
-        self.assertTrue(len(result['updated']) > 0)
+        self.assertTrue(len(result["added"]) > 0)
+        self.assertTrue(len(result["updated"]) > 0)
 
 
 class MembershipCategoryTests(TestCase):
     """Club members are eligible to race in club races, as are Race members"""
 
-    fixtures = ['clubs', 'users', 'riders']
+    fixtures = ["clubs", "users", "riders"]
 
     def make_sheet(self, rows):
         """Build a JustGo style spreadsheet in memory, return its bytes"""
         import io
+
         import openpyxl
-        headers = ['Surname', 'Firstname', 'MID', 'Primary Club', 'Email Address', 'DOB', 'Gender',
-                   'Contact Number', 'Membership', 'Additional Clubs', 'Start Date', 'Expiry Date', 'Type', 'State']
+
+        headers = [
+            "Surname",
+            "Firstname",
+            "MID",
+            "Primary Club",
+            "Email Address",
+            "DOB",
+            "Gender",
+            "Contact Number",
+            "Membership",
+            "Additional Clubs",
+            "Start Date",
+            "Expiry Date",
+            "Type",
+            "State",
+        ]
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.append(headers)
@@ -158,28 +169,43 @@ class MembershipCategoryTests(TestCase):
 
     def row(self, surname, mid, membership):
         expiry = datetime.date(datetime.date.today().year + 1, 6, 30)
-        return [surname, 'Test', mid, 'MOVISTAR TEAM', surname.lower() + '@example.com',
-                datetime.date(1990, 1, 1), 'Male', '0400000000', membership, '', datetime.date(2020, 1, 1),
-                expiry, 'ClubPlus', 'Active']
+        return [
+            surname,
+            "Test",
+            mid,
+            "MOVISTAR TEAM",
+            surname.lower() + "@example.com",
+            datetime.date(1990, 1, 1),
+            "Male",
+            "0400000000",
+            membership,
+            "",
+            datetime.date(2020, 1, 1),
+            expiry,
+            "ClubPlus",
+            "Active",
+        ]
 
     def test_club_category_imported(self):
         """Club, Race and Ride memberships are imported with their category"""
 
         club = Club.objects.get(slug="MOV")
-        content = self.make_sheet([
-            self.row('CLUBBER', 'AC900001', 'Club'),
-            self.row('RACER', 'AC900002', 'Race'),
-            self.row('RIDER', 'AC900003', 'Ride'),
-            self.row('ADDON', 'AC900004', 'Former Club Add-On (Ride)'),
-        ])
+        content = self.make_sheet(
+            [
+                self.row("CLUBBER", "AC900001", "Club"),
+                self.row("RACER", "AC900002", "Race"),
+                self.row("RIDER", "AC900003", "Ride"),
+                self.row("ADDON", "AC900004", "Former Club Add-On (Ride)"),
+            ]
+        )
 
         Rider.objects.update_from_justgo_spreadsheet(club, content)
 
         categories = {
             surname: Membership.objects.get(rider__user__last_name=surname).category
-            for surname in ['CLUBBER', 'RACER', 'RIDER', 'ADDON']
+            for surname in ["CLUBBER", "RACER", "RIDER", "ADDON"]
         }
-        self.assertEqual(categories, {'CLUBBER': 'club', 'RACER': 'race', 'RIDER': 'ride', 'ADDON': 'ride'})
+        self.assertEqual(categories, {"CLUBBER": "Club", "RACER": "Race", "RIDER": "Ride", "ADDON": "Ride"})
 
     def test_lapsed_members_revoked(self):
         """A current member who is not in the spreadsheet has their membership
@@ -191,16 +217,16 @@ class MembershipCategoryTests(TestCase):
         future = datetime.date(today.year + 1, 1, 1)
 
         # a current member of MOV who is not in the uploaded spreadsheet
-        lapsed = User.objects.create(username='lapsedrider', first_name='Lapsed', last_name='RIDER')
-        lapsed.rider = Rider.objects.create(user=lapsed, club=club, licenceno='900500')
-        Membership.objects.create(rider=lapsed.rider, club=club, date=future, category='race')
-        Membership.objects.create(rider=lapsed.rider, club=otherclub, date=future, category='race')
+        lapsed = User.objects.create(username="lapsedrider", first_name="Lapsed", last_name="RIDER")
+        lapsed.rider = Rider.objects.create(user=lapsed, club=club, licenceno="900500")
+        Membership.objects.create(rider=lapsed.rider, club=club, date=future, category="race")
+        Membership.objects.create(rider=lapsed.rider, club=otherclub, date=future, category="race")
 
-        content = self.make_sheet([self.row('RACER', 'AC900002', 'Race')])
+        content = self.make_sheet([self.row("RACER", "AC900002", "Race")])
 
         result = Rider.objects.update_from_justgo_spreadsheet(club, content)
 
-        self.assertIn(lapsed, result['revoked'])
+        self.assertIn(lapsed, result["revoked"])
         # membership for this club is gone
         self.assertFalse(Membership.objects.filter(rider=lapsed.rider, club=club).exists())
         # membership for the other club remains
@@ -211,9 +237,9 @@ class MembershipCategoryTests(TestCase):
 
         club = Club.objects.get(slug="MOV")
         rider = Rider.objects.first()
-        self.assertTrue(Membership(rider=rider, club=club, category='race').is_racing)
-        self.assertTrue(Membership(rider=rider, club=club, category='club').is_racing)
-        self.assertFalse(Membership(rider=rider, club=club, category='ride').is_racing)
+        self.assertTrue(Membership(rider=rider, club=club, category="Race").allows_racing)
+        self.assertTrue(Membership(rider=rider, club=club, category="Club").allows_racing)
+        self.assertFalse(Membership(rider=rider, club=club, category="Ride").allows_racing)
 
     def test_statistics_count_racing_and_club(self):
         """Dashboard counts racing members (race and club) and club members separately"""
@@ -221,12 +247,12 @@ class MembershipCategoryTests(TestCase):
         club = Club.objects.get(slug="MOV")
         today = datetime.date.today()
         future = datetime.date(today.year + 1, 1, 1)
-        for i, category in enumerate(['race', 'club', 'club', 'ride']):
-            user = User.objects.create(username='statsrider%d' % i)
+        for i, category in enumerate(["Race", "Club", "Club", "Ride"]):
+            user = User.objects.create(username="statsrider%d" % i)
             user.rider = Rider.objects.create(user=user, club=club, licenceno=str(900100 + i))
             Membership.objects.create(rider=user.rider, club=club, date=future, category=category)
 
         stats = club.statistics()
-        self.assertEqual(3, stats['racemembers'])
-        self.assertEqual(2, stats['clubmembers'])
-        self.assertEqual(1, stats['ridemembers'])
+        self.assertEqual(3, stats["racemembers"])
+        self.assertEqual(2, stats["clubmembers"])
+        self.assertEqual(1, stats["ridemembers"])
