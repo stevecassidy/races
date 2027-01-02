@@ -10,23 +10,23 @@
  * returned to the caller to surface (D4).
  */
 
-import {
+import type {
   ApiRaceEntries,
   ApiResultUpload,
   ApiResultUploadResponse,
 } from '../types/models'
-import { getApiClient } from '../utils/api'
+import { getApi, unwrap } from '../utils/api'
 
 export class EntryService {
   static async downloadEntries(
     clubSlug: string,
     raceId: number
   ): Promise<ApiRaceEntries> {
-    const api = getApiClient()
-    const response = await api.get<ApiRaceEntries>(
-      `/api/v1/clubs/${encodeURIComponent(clubSlug)}/races/${raceId}/entries/`
+    return unwrap(
+      await getApi().GET('/api/v1/clubs/{club_slug}/races/{race_pk}/entries/', {
+        params: { path: { club_slug: clubSlug, race_pk: raceId } },
+      })
     )
-    return response.data
   }
 
   static async uploadEntries(
@@ -34,11 +34,14 @@ export class EntryService {
     raceId: number,
     payload: ApiResultUpload
   ): Promise<ApiResultUploadResponse> {
-    const api = getApiClient()
-    const response = await api.post<ApiResultUploadResponse>(
-      `/api/v1/clubs/${encodeURIComponent(clubSlug)}/races/${raceId}/results/upload/`,
-      payload
+    return unwrap(
+      await getApi().POST(
+        '/api/v1/clubs/{club_slug}/races/{race_pk}/results/upload/',
+        {
+          params: { path: { club_slug: clubSlug, race_pk: raceId } },
+          body: payload,
+        }
+      )
     )
-    return response.data
   }
 }

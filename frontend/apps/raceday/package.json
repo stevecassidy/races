@@ -21,7 +21,6 @@
     "@mui/icons-material": "^5.14.0",
     "@mui/material": "^5.14.0",
     "@sentry/react": "^7.84.0",
-    "axios": "^1.6.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-hook-form": "^7.48.0",

@@ -5,15 +5,15 @@
  * applies tombstones for deleted/merged riders.
  */
 
-import {
+import type {
   ApiRiderSync,
   ApiRiderSyncPage,
   ApiRiderTombstone,
   Rider,
   RiderIdMapping,
 } from '../types/models'
-import { AxiosResponse } from 'axios'
-import { getApiClient, stripOrigin } from '../utils/api'
+import { ApiError, getPage, parseNextPage } from '../utils/api'
+import type { paths } from '../utils/api'
 
 export interface RiderCache {
   riders: Rider[]
@@ -85,28 +85,30 @@ export class RiderService {
 
   /** Fetch every page of the sync feed, calling progress as pages arrive. */
   private static async fetchAllPages(
-    firstUrl: string,
+    firstQuery: Record<string, string | number | undefined>,
     progress?: RiderProgressCallback
   ): Promise<{
     riders: Rider[]
     deleted: ApiRiderTombstone[]
     serverTime: string
   }> {
-    const api = getApiClient()
     const riders: Rider[] = []
     const deleted: ApiRiderTombstone[] = []
     let serverTime = ''
-    let url: string | null = firstUrl
+    let path: keyof paths = '/api/v1/riders/sync/'
+    let query: Record<string, string | number | undefined> = firstQuery
 
-    while (url) {
-      const response: AxiosResponse<ApiRiderSyncPage> = await api.get(url)
-      const page = response.data
+    for (;;) {
+      const page = await getPage<ApiRiderSyncPage>(path, { query })
       serverTime = page.server_time
       riders.push(...page.results.map(toAppRider))
       // tombstones arrive on the first page of a delta
       deleted.push(...(page.deleted ?? []))
       progress?.(riders.length)
-      url = page.next ? stripOrigin(page.next) : null
+      if (!page.next) break
+      const parsed = parseNextPage(page.next)
+      path = parsed.path
+      query = parsed.query
     }
 
     return { riders, deleted, serverTime }
@@ -120,7 +122,7 @@ export class RiderService {
   ): Promise<Rider[]> {
     try {
       const { riders, serverTime } = await this.fetchAllPages(
-        '/api/v1/riders/sync/?page_size=1000',
+        { page_size: 1000 },
         progress
       )
       this.saveCache({
@@ -156,7 +158,7 @@ export class RiderService {
         deleted,
         serverTime,
       } = await this.fetchAllPages(
-        `/api/v1/riders/sync/?page_size=1000&updated_after=${encodeURIComponent(since)}`,
+        { page_size: 1000, updated_after: since },
         progress
       )
 
@@ -183,11 +185,7 @@ export class RiderService {
       return merged
     } catch (error) {
       // 410: watermark older than tombstone retention — do a full load
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        (error as { response?: { status?: number } }).response?.status === 410
-      ) {
+      if (error instanceof ApiError && error.status === 410) {
         return this.loadAllRiders(progress)
       }
       console.error('Failed to load changed riders:', error)

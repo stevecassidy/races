@@ -6,9 +6,8 @@
  * filters: `raceday` is the ±30-day window around today.
  */
 
-import { AxiosResponse } from 'axios'
-import { ApiRace, ApiRaceCourse, Club, Paginated, Race } from '../types/models'
-import { getApiClient, stripOrigin } from '../utils/api'
+import type { ApiRace, ApiRaceCourse, Club, Race } from '../types/models'
+import { getAllPages } from '../utils/api'
 
 const CATEGORY_DISPLAY: Record<string, string> = {
   '1': 'Category 1 Open and State Championships',
@@ -105,15 +104,9 @@ export class RaceService {
   /** Load the global racecourse catalogue (for joining location names). */
   static async loadRaceCourses(): Promise<ApiRaceCourse[]> {
     if (this.racecourseCache) return this.racecourseCache
-    const api = getApiClient()
-    const courses: ApiRaceCourse[] = []
-    let url: string | null = '/api/v1/racecourses/?page_size=1000'
-    while (url) {
-      const response: AxiosResponse<Paginated<ApiRaceCourse>> =
-        await api.get(url)
-      courses.push(...response.data.results)
-      url = response.data.next ? stripOrigin(response.data.next) : null
-    }
+    const courses = await getAllPages<ApiRaceCourse>('/api/v1/racecourses/', {
+      query: { page_size: 1000 },
+    })
     this.racecourseCache = courses
     return courses
   }
@@ -124,24 +117,23 @@ export class RaceService {
     club?: Club
   ): Promise<Race[]> {
     try {
-      const api = getApiClient()
       const today = new Date()
-      const params: Record<string, string> = {
-        page_size: '1000',
+      const query: Record<string, string | number> = {
+        page_size: 1000,
         ordering: '-date',
       }
 
       if (select === 'future') {
-        params.date_after = toISODate(today)
+        query.date_after = toISODate(today)
       } else if (select === 'recent') {
-        params.date_before = toISODate(today)
+        query.date_before = toISODate(today)
       } else if (select === 'raceday') {
         const future = new Date(today)
         future.setDate(future.getDate() + 30)
         const past = new Date(today)
         past.setDate(past.getDate() - 30)
-        params.date_after = toISODate(past)
-        params.date_before = toISODate(future)
+        query.date_after = toISODate(past)
+        query.date_before = toISODate(future)
       }
       // select === 'results': no date window; the caller filters
 
@@ -157,24 +149,13 @@ export class RaceService {
       const clubs: Club[] = clubsRaw ? (JSON.parse(clubsRaw) as Club[]) : []
       const clubObj = club ?? clubs.find((c) => c.slug === clubSlug)
 
-      const races: Race[] = []
-      // First request carries the filters; `next` links already include them
-      let url: string | null =
-        `/api/v1/clubs/${encodeURIComponent(clubSlug)}/races/`
-      let firstPage = true
-      while (url) {
-        const response: AxiosResponse<Paginated<ApiRace>> = await api.get(
-          url,
-          firstPage ? { params } : undefined
-        )
-        firstPage = false
-        races.push(
-          ...response.data.results.map((r) =>
-            toAppRace(r, clubObj, courseById.get(r.location_id))
-          )
-        )
-        url = response.data.next ? stripOrigin(response.data.next) : null
-      }
+      const apiRaces = await getAllPages<ApiRace>(
+        '/api/v1/clubs/{club_slug}/races/',
+        { path: { club_slug: clubSlug }, query }
+      )
+      const races = apiRaces.map((r) =>
+        toAppRace(r, clubObj, courseById.get(r.location_id))
+      )
 
       // Cache to localStorage
       const cacheKey = this.getCacheKey(clubSlug, select)

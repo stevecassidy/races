@@ -1,6 +1,10 @@
 /**
  * Service tests - ClubService, RaceService, RiderService, EntryService against
- * the v1 API shapes (generated client types).
+ * the v1 API shapes (generated client types, openapi-fetch call shapes).
+ *
+ * The transport module is mocked at the seams the services use:
+ * getApi() (single typed calls), getAllPages() (paginated lists) and
+ * getPage() (the sync feed loop); parseNextPage and ApiError stay real.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,59 +12,52 @@ import { RaceService } from '../../services/RaceService'
 import { ClubService } from '../../services/ClubService'
 import { RiderService } from '../../services/RiderService'
 import { EntryService } from '../../services/EntryService'
-import {
+import type {
   ApiClub,
   ApiRace,
   ApiRaceCourse,
   ApiRiderSyncPage,
   ApiResultUploadResponse,
-  Paginated,
 } from '../../types/models'
+import { ApiError } from '../../utils/api'
 
 let mockGet = vi.fn()
 let mockPost = vi.fn()
+let mockGetAllPages = vi.fn()
+let mockGetPage = vi.fn()
 
-vi.mock('../../utils/api', () => ({
-  getApiClient: () => ({
-    defaults: { baseURL: 'https://test.cabici.net' },
-    get: mockGet,
-    post: mockPost,
-  }),
-  // keep the real stripOrigin: the sync feed returns absolute next links
-  stripOrigin: (url: string) => {
-    if (!/^https?:\/\//i.test(url)) return url
-    const parsed = new URL(url)
-    return parsed.pathname + parsed.search
+vi.mock('../../utils/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../utils/api')>()
+  return {
+    ...actual,
+    getApi: () => ({ GET: mockGet, POST: mockPost }),
+    getAllPages: (...args: unknown[]) => mockGetAllPages(...args),
+    getPage: (...args: unknown[]) => mockGetPage(...args),
+  }
+})
+
+const apiClubs: ApiClub[] = [
+  {
+    id: 62,
+    name: 'Waratah Masters CC',
+    slug: 'WaratahMastersCC',
+    website: 'https://w.org/',
+    contact: '',
+    manage_races: true,
+    manage_members: true,
+    manage_results: true,
   },
-}))
-
-const clubsPage = {
-  count: 2,
-  next: null,
-  previous: null,
-  results: [
-    {
-      id: 62,
-      name: 'Waratah Masters CC',
-      slug: 'WaratahMastersCC',
-      website: 'https://w.org/',
-      contact: '',
-      manage_races: true,
-      manage_members: true,
-      manage_results: true,
-    },
-    {
-      id: 63,
-      name: 'ADF Cycling',
-      slug: 'ADFCycling',
-      website: 'https://a.org/',
-      contact: '',
-      manage_races: false,
-      manage_members: false,
-      manage_results: false,
-    },
-  ],
-} as unknown as Paginated<ApiClub>
+  {
+    id: 63,
+    name: 'ADF Cycling',
+    slug: 'ADFCycling',
+    website: 'https://a.org/',
+    contact: '',
+    manage_races: false,
+    manage_members: false,
+    manage_results: false,
+  },
+] as unknown as ApiClub[]
 
 const courses: ApiRaceCourse[] = [
   {
@@ -86,13 +83,6 @@ const apiRace: ApiRace = {
   grading: ['A', 'B'],
   description: '',
 } as unknown as ApiRace
-
-const racesPage: Paginated<ApiRace> = {
-  count: 1,
-  next: null,
-  previous: null,
-  results: [apiRace],
-}
 
 const syncPage: ApiRiderSyncPage = {
   server_time: '2026-08-29T10:00:00Z',
@@ -124,6 +114,7 @@ const syncPage: ApiRiderSyncPage = {
 describe('EntryService (v1 race-day contract)', () => {
   beforeEach(() => {
     mockPost = vi.fn()
+    mockGet = vi.fn()
   })
 
   it('uploads to the club-prefixed upload endpoint and returns the full response (D4: errors surfaced)', async () => {
@@ -137,7 +128,10 @@ describe('EntryService (v1 race-day contract)', () => {
         { code: 'unknown_club', message: "Unknown club 'X'", ref: 'ID5877225' },
       ],
     }
-    mockPost.mockResolvedValueOnce({ data: response })
+    mockPost.mockResolvedValueOnce({
+      data: response,
+      response: { status: 200 },
+    })
 
     const result = await EntryService.uploadEntries('WaratahMastersCC', 3637, {
       newriders: [],
@@ -155,15 +149,18 @@ describe('EntryService (v1 race-day contract)', () => {
     })
 
     expect(mockPost).toHaveBeenCalledWith(
-      '/api/v1/clubs/WaratahMastersCC/races/3637/results/upload/',
-      expect.objectContaining({ entries: expect.any(Array) })
+      '/api/v1/clubs/{club_slug}/races/{race_pk}/results/upload/',
+      {
+        params: { path: { club_slug: 'WaratahMastersCC', race_pk: 3637 } },
+        body: expect.objectContaining({ entries: expect.any(Array) }),
+      }
     )
     expect(result).toEqual(response)
     expect(result.errors[0].code).toBe('unknown_club')
   })
 
   it('downloads entries from the club-prefixed entries endpoint', async () => {
-    mockGet = vi.fn().mockResolvedValueOnce({
+    mockGet.mockResolvedValueOnce({
       data: {
         race_id: 3637,
         results_count: 1,
@@ -182,6 +179,7 @@ describe('EntryService (v1 race-day contract)', () => {
           },
         ],
       },
+      response: { status: 200 },
     })
 
     const download = await EntryService.downloadEntries(
@@ -190,25 +188,38 @@ describe('EntryService (v1 race-day contract)', () => {
     )
 
     expect(mockGet).toHaveBeenCalledWith(
-      '/api/v1/clubs/WaratahMastersCC/races/3637/entries/'
+      '/api/v1/clubs/{club_slug}/races/{race_pk}/entries/',
+      { params: { path: { club_slug: 'WaratahMastersCC', race_pk: 3637 } } }
     )
     expect(download.entries[0].rider_id).toBe(101)
     expect(download.results_count).toBe(1)
+  })
+
+  it('throws ApiError with the status on a non-2xx response', async () => {
+    mockGet.mockResolvedValueOnce({
+      error: { detail: 'Not found.' },
+      response: { status: 404 },
+    })
+    await expect(
+      EntryService.downloadEntries('WaratahMastersCC', 999)
+    ).rejects.toMatchObject({ status: 404 })
   })
 })
 
 describe('ClubService', () => {
   beforeEach(() => {
-    mockGet = vi.fn()
+    mockGetAllPages = vi.fn()
     window.localStorage.clear()
   })
 
-  it('loads clubs from the v1 paginated envelope and caches them', async () => {
-    mockGet.mockResolvedValueOnce({ data: clubsPage })
+  it('loads clubs from the v1 catalogue and caches them', async () => {
+    mockGetAllPages.mockResolvedValueOnce(apiClubs)
 
     const clubs = await ClubService.loadClubs()
 
-    expect(mockGet).toHaveBeenCalledWith('/api/v1/clubs/?page_size=1000')
+    expect(mockGetAllPages).toHaveBeenCalledWith('/api/v1/clubs/', {
+      query: { page_size: 1000 },
+    })
     expect(clubs).toHaveLength(2)
     expect(clubs[0]).toEqual({
       id: 62,
@@ -220,52 +231,15 @@ describe('ClubService', () => {
     expect(ClubService.findById(63)?.slug).toBe('ADFCycling')
   })
 
-  it('follows absolute next links across pages', async () => {
-    mockGet
-      .mockResolvedValueOnce({
-        data: {
-          ...clubsPage,
-          count: 3,
-          next: 'https://test.cabici.net/api/v1/clubs/?page=2',
-        },
-      })
-      .mockResolvedValueOnce({
-        data: {
-          count: 3,
-          next: null,
-          previous: null,
-          results: [
-            {
-              id: 64,
-              name: 'KAT',
-              slug: 'KAT',
-              website: '',
-              contact: '',
-              manage_races: false,
-              manage_members: false,
-              manage_results: false,
-            },
-          ],
-        },
-      })
-
-    const clubs = await ClubService.loadClubs()
-
-    expect(mockGet).toHaveBeenNthCalledWith(2, '/api/v1/clubs/?page=2')
-    expect(clubs).toHaveLength(3)
-  })
-
   it('propagates API errors', async () => {
-    mockGet.mockRejectedValueOnce({
-      response: { status: 401, data: { detail: 'no' } },
-    })
+    mockGetAllPages.mockRejectedValueOnce(new ApiError(401, { detail: 'no' }))
     await expect(ClubService.loadClubs()).rejects.toBeTruthy()
   })
 })
 
 describe('RaceService', () => {
   beforeEach(() => {
-    mockGet = vi.fn()
+    mockGetAllPages = vi.fn()
     window.localStorage.clear()
     // reset the racecourse cache between tests
     ;(RaceService as unknown as { racecourseCache: unknown }).racecourseCache =
@@ -273,13 +247,9 @@ describe('RaceService', () => {
   })
 
   it('loads club-scoped races with the raceday date window and maps to the app shape', async () => {
-    mockGet.mockImplementation((url: string) => {
-      if (url.startsWith('/api/v1/racecourses/')) {
-        return Promise.resolve({
-          data: { count: 1, next: null, previous: null, results: courses },
-        })
-      }
-      return Promise.resolve({ data: racesPage })
+    mockGetAllPages.mockImplementation((path: string): Promise<unknown[]> => {
+      if (path === '/api/v1/racecourses/') return Promise.resolve(courses)
+      return Promise.resolve([apiRace])
     })
     window.localStorage.setItem(
       'clubs',
@@ -295,15 +265,17 @@ describe('RaceService', () => {
 
     const races = await RaceService.loadRaces('WaratahMastersCC')
 
-    expect(mockGet).toHaveBeenCalledWith(
-      '/api/v1/clubs/WaratahMastersCC/races/',
-      expect.objectContaining({
-        params: expect.objectContaining({
+    expect(mockGetAllPages).toHaveBeenCalledWith(
+      '/api/v1/clubs/{club_slug}/races/',
+      {
+        path: { club_slug: 'WaratahMastersCC' },
+        query: expect.objectContaining({
           date_after: expect.any(String),
           date_before: expect.any(String),
           ordering: '-date',
+          page_size: 1000,
         }),
-      })
+      }
     )
     expect(races).toHaveLength(1)
     expect(races[0].club.slug).toBe('WaratahMastersCC')
@@ -316,25 +288,25 @@ describe('RaceService', () => {
   })
 
   it('propagates API errors', async () => {
-    mockGet.mockRejectedValueOnce({
-      response: { status: 401, data: { detail: 'no' } },
-    })
+    mockGetAllPages.mockRejectedValueOnce(new ApiError(401, { detail: 'no' }))
     await expect(RaceService.loadRaces('WaratahMastersCC')).rejects.toBeTruthy()
   })
 })
 
 describe('RiderService', () => {
   beforeEach(() => {
-    mockGet = vi.fn()
+    mockGetPage = vi.fn()
     window.localStorage.clear()
   })
 
   it('full load uses the sync feed and stores the server_time watermark', async () => {
-    mockGet.mockResolvedValueOnce({ data: syncPage })
+    mockGetPage.mockResolvedValueOnce(syncPage)
 
     const riders = await RiderService.loadChangedRiders(null)
 
-    expect(mockGet).toHaveBeenCalledWith('/api/v1/riders/sync/?page_size=1000')
+    expect(mockGetPage).toHaveBeenCalledWith('/api/v1/riders/sync/', {
+      query: { page_size: 1000 },
+    })
     expect(riders).toHaveLength(1)
     expect(riders[0].clubslug).toBe('WaratahMastersCC')
     expect(riders[0].grades.WaratahMastersCC).toBe('E')
@@ -344,29 +316,24 @@ describe('RiderService', () => {
   })
 
   it('follows cursor next links on the sync feed', async () => {
-    mockGet
+    mockGetPage
       .mockResolvedValueOnce({
-        data: {
-          ...syncPage,
-          next: 'https://test.cabici.net/api/v1/riders/sync/?cursor=abc',
-        },
+        ...syncPage,
+        next: 'https://test.cabici.net/api/v1/riders/sync/?cursor=abc',
       })
       .mockResolvedValueOnce({
-        data: {
-          ...syncPage,
-          server_time: '2026-08-29T11:00:00Z',
-          next: null,
-          results: [],
-          deleted: [],
-        },
+        ...syncPage,
+        server_time: '2026-08-29T11:00:00Z',
+        next: null,
+        results: [],
+        deleted: [],
       })
 
     await RiderService.loadChangedRiders(null)
 
-    expect(mockGet).toHaveBeenNthCalledWith(
-      2,
-      '/api/v1/riders/sync/?cursor=abc'
-    )
+    expect(mockGetPage).toHaveBeenNthCalledWith(2, '/api/v1/riders/sync/', {
+      query: { cursor: 'abc' },
+    })
     expect(RiderService.getLastSyncTime()).toBe('2026-08-29T11:00:00Z')
   })
 
@@ -392,13 +359,13 @@ describe('RiderService', () => {
       })
     )
 
-    mockGet.mockResolvedValueOnce({ data: syncPage })
+    mockGetPage.mockResolvedValueOnce(syncPage)
 
     const riders = await RiderService.loadChangedRiders('2026-08-29T09:00:00Z')
 
-    expect(mockGet).toHaveBeenCalledWith(
-      '/api/v1/riders/sync/?page_size=1000&updated_after=2026-08-29T09%3A00%3A00Z'
-    )
+    expect(mockGetPage).toHaveBeenCalledWith('/api/v1/riders/sync/', {
+      query: { page_size: 1000, updated_after: '2026-08-29T09:00:00Z' },
+    })
     expect(riders).toHaveLength(1)
     expect(riders[0].grades.WaratahMastersCC).toBe('E')
     expect(riders[0].member_date).toBe('2026-12-31')
@@ -417,15 +384,11 @@ describe('RiderService', () => {
       })
     )
 
-    mockGet.mockResolvedValueOnce({
-      data: {
-        server_time: '2026-08-29T10:00:00Z',
-        next: null,
-        results: [],
-        deleted: [
-          { id: 1, replaced_by: 2, deleted_at: '2026-08-29T10:00:00Z' },
-        ],
-      },
+    mockGetPage.mockResolvedValueOnce({
+      server_time: '2026-08-29T10:00:00Z',
+      next: null,
+      results: [],
+      deleted: [{ id: 1, replaced_by: 2, deleted_at: '2026-08-29T10:00:00Z' }],
     })
 
     const riders = await RiderService.loadChangedRiders('2026-08-29T09:00:00Z')
@@ -442,20 +405,18 @@ describe('RiderService', () => {
         lastFullSync: null,
       })
     )
-    mockGet
-      .mockRejectedValueOnce({ response: { status: 410 } })
-      .mockResolvedValueOnce({ data: syncPage })
+    mockGetPage
+      .mockRejectedValueOnce(new ApiError(410, { detail: 'gone' }))
+      .mockResolvedValueOnce(syncPage)
 
     const riders = await RiderService.loadChangedRiders('2020-01-01T00:00:00Z')
 
-    expect(mockGet).toHaveBeenNthCalledWith(
-      1,
-      expect.stringContaining('updated_after=2020-01-01')
-    )
-    expect(mockGet).toHaveBeenNthCalledWith(
-      2,
-      '/api/v1/riders/sync/?page_size=1000'
-    )
+    expect(mockGetPage).toHaveBeenNthCalledWith(1, '/api/v1/riders/sync/', {
+      query: { page_size: 1000, updated_after: '2020-01-01T00:00:00Z' },
+    })
+    expect(mockGetPage).toHaveBeenNthCalledWith(2, '/api/v1/riders/sync/', {
+      query: { page_size: 1000 },
+    })
     expect(riders).toHaveLength(1)
   })
 

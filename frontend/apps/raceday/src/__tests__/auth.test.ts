@@ -5,9 +5,12 @@
  * in memory and the refresh token is an httpOnly cookie (checklist 2.3).
  */
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
+  ApiError,
   getAccessToken,
+  getAllPages,
+  parseNextPage,
   setAccessToken,
   stripOrigin,
   getCsrfToken,
@@ -42,6 +45,82 @@ describe('auth transport (v1 JWT)', () => {
       stripOrigin('https://api.example.com/api/v1/riders/sync/?cursor=abc')
     ).toBe('/api/v1/riders/sync/?cursor=abc')
     expect(stripOrigin('/api/v1/clubs/')).toBe('/api/v1/clubs/')
+  })
+})
+
+describe('pagination helpers (openapi-fetch)', () => {
+  it('parseNextPage splits an absolute next link into schema path + query', () => {
+    expect(
+      parseNextPage(
+        'https://api.example.com/api/v1/clubs/?page=2&page_size=1000'
+      )
+    ).toEqual({
+      path: '/api/v1/clubs/',
+      query: { page: '2', page_size: '1000' },
+    })
+  })
+
+  it('getAllPages follows next links until exhausted', async () => {
+    const calls: unknown[][] = []
+    const fakeApi = {
+      GET: vi.fn(
+        async (path: string, init?: { params?: { query?: object } }) => {
+          calls.push([path, init])
+          if (calls.length === 1) {
+            return {
+              data: {
+                count: 2,
+                next: 'https://x.test/api/v1/clubs/?page=2',
+                previous: null,
+                results: [{ id: 1 }],
+              },
+              response: { status: 200 },
+            }
+          }
+          return {
+            data: {
+              count: 2,
+              next: null,
+              previous: null,
+              results: [{ id: 2 }],
+            },
+            response: { status: 200 },
+          }
+        }
+      ),
+    }
+
+    const all = await getAllPages<{ id: number }>(
+      '/api/v1/clubs/',
+      { query: { page_size: 1000 } },
+      fakeApi as never
+    )
+
+    expect(all).toEqual([{ id: 1 }, { id: 2 }])
+    expect(calls[0]).toEqual([
+      '/api/v1/clubs/',
+      { params: { query: { page_size: 1000 } } },
+    ])
+    expect(calls[1]).toEqual([
+      '/api/v1/clubs/',
+      { params: { query: { page: '2' } } },
+    ])
+  })
+
+  it('getAllPages throws ApiError carrying the status on a non-2xx page', async () => {
+    const fakeApi = {
+      GET: vi.fn(async () => ({
+        error: { detail: 'Authentication credentials were not provided.' },
+        response: { status: 401 },
+      })),
+    }
+
+    await expect(
+      getAllPages('/api/v1/clubs/', {}, fakeApi as never)
+    ).rejects.toMatchObject({ status: 401 })
+    await expect(
+      getAllPages('/api/v1/clubs/', {}, fakeApi as never)
+    ).rejects.toBeInstanceOf(ApiError)
   })
 })
 

@@ -31,14 +31,6 @@ export type ApiMembershipVerification = Schemas['MembershipVerification']
 /** Map of new-rider temp_id → server Rider.id, from the upload response. */
 export type RiderIdMapping = ApiResultUploadResponse['ridermap']
 
-/** v1 list envelope: {count, next, previous, results}. */
-export interface Paginated<T> {
-  count: number
-  next: string | null
-  previous: string | null
-  results: T[]
-}
-
 // --- App models (UI state; PII-minimised per the 2.1 rider data minimisation) ---
 
 export interface User {

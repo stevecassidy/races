@@ -506,6 +506,10 @@ over together; the deployed client keeps being served by `master` until then.
   now runs with 0 warnings/errors — 2026-12-30
 - [x] Versioned alongside the API — CI job `api-client-sync` in `ci.yml`
   regenerates the client and fails on any diff of `api.gen.ts` (4.7)
+- [x] Typed runtime client — `src/client.ts` exports `createApiClient =
+  createClient<paths>` (openapi-fetch 0.17): `client.GET(path, {params})` is
+  fully typed from the path literal, so callers never annotate responses by
+  hand (4.7)
 - [ ] Consumed by all three apps — `apps/raceday` done in 4.7; `apps/manage`
   and `apps/web` follow in Phases 4/5
 
@@ -606,10 +610,13 @@ over together; the deployed client keeps being served by `master` until then.
   (removed the `apps/raceday/**` ignores and `.eslintrc.cjs`)
 - [x] Integrate `packages/api-client` (replace hand-written types/axios calls)
   — 4.7: the generated `paths`/`components` types are the only wire shapes;
-  `utils/api.ts` is a typed same-origin axios transport (Bearer access token in
-  memory, httpOnly refresh cookie, CSRF header on writes, 401 → refresh →
-  retry); Vite proxies `/api` in dev so the cookie flow is same-origin there
-  too
+  `utils/api.ts` is a same-origin **openapi-fetch** transport (axios removed):
+  `createApiClient<paths>` calls are typed by path literal, `unwrap()` narrows
+  the `{data, error}` union into `ApiError`, `getAllPages()`/`parseNextPage()`
+  follow paginated `next` links through the runtime path cast, and client
+  middleware does Bearer-in-memory + httpOnly refresh cookie + CSRF header on
+  writes + 401 → refresh → retry; Vite proxies `/api` in dev so the cookie
+  flow is same-origin there too
 - [x] Migrated off `AUTH_HEADER_PREFIX = 'Token'` + `localStorage` token
   storage (2.3): login via `POST /api/v1/auth/token/`, session bootstrap from
   the refresh cookie, `POST /api/v1/auth/logout/` on logout

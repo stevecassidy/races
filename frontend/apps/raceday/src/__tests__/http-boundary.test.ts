@@ -2,7 +2,7 @@
 /**
  * HTTP-boundary regression tests for the race-day contract (checklist 4.7).
  *
- * These run the real axios transport against a real local HTTP server —
+ * These run the real openapi-fetch transport against a real local HTTP server —
  * no mocked service layer — so a wire-shape mismatch (the class of bug that
  * let D1/D2 survive both old test suites) fails here:
  *
